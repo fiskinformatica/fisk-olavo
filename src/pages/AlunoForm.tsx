@@ -4,9 +4,10 @@ import { Layout } from '../components/Layout';
 import { collection, addDoc, doc, getDoc, updateDoc, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Aluno, Responsavel } from '../types';
-import TurmaSelector from '../components/TurmaSelector';
+import { dataCivilParaCampo, dataCivilParaDate } from '../utils/dataCivil';
+import { DataNascimento } from '../components/DataNascimento';
 import { MaskedInput, MASKS } from '../components/MaskedInput';
-import { formatCPF, unformatCPF } from '../utils/formatters';
+import { capitalizarPalavrasLongas, formatCPF, formatRG, unformatCPF } from '../utils/formatters';
 
 export function AlunoForm() {
   const { id } = useParams();
@@ -14,14 +15,13 @@ export function AlunoForm() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
-  const [formData, setFormData] = useState<Omit<Aluno, 'id' | 'criadoEm' | 'atualizadoEm'>>({
+  const [formData, setFormData] = useState({
     nomeCompleto: '',
     cpf: '',
+    rg: '',
     email: '',
-    dataNascimento: new Date(),
-    turma: '',
-    anoLetivo: new Date().getFullYear().toString(),
-    status: 'ativo',
+    dataNascimento: '',
+    status: 'ativo' as Aluno['status'],
     responsavelId: searchParams.get('responsavelId') || '',
   });
 
@@ -57,10 +57,9 @@ export function AlunoForm() {
         setFormData({
           nomeCompleto: data.nomeCompleto,
           cpf: formatCPF(data.cpf),
+          rg: data.rg || '',
           email: data.email,
-          dataNascimento: data.dataNascimento?.toDate() || new Date(),
-          turma: data.turma || data.turmaSerie || '',
-          anoLetivo: data.anoLetivo,
+          dataNascimento: data.dataNascimento?.toDate() ? dataCivilParaCampo(data.dataNascimento.toDate()) : '',
           status: data.status,
           responsavelId: data.responsavelId,
         });
@@ -77,12 +76,11 @@ export function AlunoForm() {
 
     try {
       const dataToSave = {
-        nomeCompleto: formData.nomeCompleto,
+        nomeCompleto: capitalizarPalavrasLongas(formData.nomeCompleto.trim()),
         cpf: unformatCPF(formData.cpf),
+        rg: formData.rg.trim().toUpperCase(),
         email: formData.email,
-        dataNascimento: Timestamp.fromDate(new Date(formData.dataNascimento)),
-        turma: formData.turma,
-        anoLetivo: formData.anoLetivo,
+        dataNascimento: Timestamp.fromDate(dataCivilParaDate(formData.dataNascimento)),
         status: formData.status,
         responsavelId: formData.responsavelId,
       };
@@ -97,6 +95,7 @@ export function AlunoForm() {
         // Criar novo
         await addDoc(collection(db, 'alunos'), {
           ...dataToSave,
+          anoLetivo: String(new Date().getFullYear()),
           criadoEm: Timestamp.now(),
           atualizadoEm: Timestamp.now(),
         });
@@ -114,7 +113,7 @@ export function AlunoForm() {
     const { name, value } = e.target;
     setFormData({
       ...formData,
-      [name]: name === 'dataNascimento' ? new Date(value) : value,
+      [name]: value,
     });
   };
 
@@ -161,6 +160,11 @@ export function AlunoForm() {
               </div>
 
               <div>
+                <label htmlFor="rg" className="block text-sm text-gray-600 mb-2">RG</label>
+                <input id="rg" name="rg" value={formData.rg} onChange={e => setFormData(atual => ({ ...atual, rg: formatRG(e.target.value.toUpperCase()) }))} className="block w-full px-3 py-2 border border-gray-200 rounded-xl" />
+              </div>
+
+              <div>
                 <label htmlFor="email" className="block text-sm text-gray-600 mb-2">
                   E-mail
                 </label>
@@ -178,49 +182,11 @@ export function AlunoForm() {
 
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <label htmlFor="dataNascimento" className="block text-sm text-gray-600 mb-2">
-                  Data de Nascimento
-                </label>
-                <input
-                  type="date"
-                  id="dataNascimento"
-                  name="dataNascimento"
-                  value={formData.dataNascimento instanceof Date ? formData.dataNascimento.toISOString().split('T')[0] : ''}
-                  onChange={handleChange}
-                  required
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="turma" className="block text-sm text-gray-600 mb-2">
-                  Turma
-                </label>
-                <TurmaSelector
-                  value={formData.turma}
-                  onChange={(turma) => setFormData({ ...formData, turma })}
-                  required
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
-                />
+                <DataNascimento value={formData.dataNascimento} onChange={dataNascimento => setFormData(atual => ({ ...atual, dataNascimento }))} required />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-6">
-              <div>
-                <label htmlFor="anoLetivo" className="block text-sm text-gray-600 mb-2">
-                  Ano Letivo
-                </label>
-                <input
-                  type="text"
-                  id="anoLetivo"
-                  name="anoLetivo"
-                  value={formData.anoLetivo}
-                  onChange={handleChange}
-                  required
-                  placeholder="2024"
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
-                />
-              </div>
 
               <div>
                 <label htmlFor="status" className="block text-sm text-gray-600 mb-2">
@@ -255,7 +221,7 @@ export function AlunoForm() {
                 <option value="">Selecione um responsável...</option>
                 {responsaveis.map((resp) => (
                   <option key={resp.id} value={resp.id}>
-                    {resp.nomeCompleto} - {resp.cpf}
+                    {capitalizarPalavrasLongas(resp.nomeCompleto)} - {formatCPF(resp.cpf || '')}
                   </option>
                 ))}
               </select>

@@ -1,14 +1,12 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
-import { Visualizacao } from './pages/Visualizacao';
 import { ResponsavelDetail } from './pages/ResponsavelDetail';
 import { ResponsavelEdit } from './pages/ResponsavelEdit';
 import { AlunoDetail } from './pages/AlunoDetail';
-import { AlunoEdit } from './pages/AlunoEdit';
 import { AlunosList } from './pages/AlunosList';
 import { ResponsaveisList } from './pages/ResponsaveisList';
 import { AlunoForm } from './pages/AlunoForm';
@@ -18,7 +16,6 @@ import { DashboardFinanceiro } from './pages/DashboardFinanceiro';
 import { DespesaDetail } from './pages/DespesaDetail';
 import { DespesaEdit } from './pages/DespesaEdit';
 import { PagamentoDespesa } from './pages/PagamentoDespesa';
-import { AlunoFinanceiro } from './pages/AlunoFinanceiro';
 import { UsuariosList } from './pages/UsuariosList';
 import { UsuarioForm } from './pages/UsuarioForm';
 import { GestaoIntegrada } from './pages/GestaoIntegrada';
@@ -26,7 +23,11 @@ import LancamentoMensalidades from './pages/LancamentoMensalidades';
 import { PesquisaFinanceira } from './pages/PesquisaFinanceira';
 import { GerenciarDespesasAluno } from './pages/GerenciarDespesasAluno';
 import { GerenciarDespesasResponsavel } from './pages/GerenciarDespesasResponsavel';
-
+function AlunoDetalhesRedirect({ editar = false }: { editar?: boolean }) {
+  const { id } = useParams();
+  const { state } = useLocation();
+  return <Navigate to={`/alunos/${id}${editar ? '?editar=1' : ''}`} state={state} replace />;
+}
 
 function App() {
   return (
@@ -49,7 +50,7 @@ function App() {
             path="/visualizacao"
             element={
               <ProtectedRoute>
-                <Visualizacao />
+                <Navigate to="/responsaveis" replace />
               </ProtectedRoute>
             }
           />
@@ -105,7 +106,7 @@ function App() {
             path="/alunos/:id/editar"
             element={
               <ProtectedRoute>
-                <AlunoEdit />
+                <AlunoDetalhesRedirect editar />
               </ProtectedRoute>
             }
           />
@@ -114,7 +115,7 @@ function App() {
             path="/alunos/:id/financeiro"
             element={
               <ProtectedRoute>
-                <AlunoFinanceiro />
+                <AlunoDetalhesRedirect />
               </ProtectedRoute>
             }
           />

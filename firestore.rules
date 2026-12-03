@@ -117,9 +117,10 @@ service cloud.firestore {
       allow create: if isFuncionarioAtivo()
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && request.resource.data.status == 'pendente' && request.resource.data.get('valorPago', 0) == 0
-        && request.resource.data.tipo in ['mensalidade', 'adesao', 'outra']
+        && request.resource.data.tipo in ['mensalidade', 'material', 'adesao', 'outra']
         && request.resource.data.dataVencimento is timestamp
         && (request.resource.data.tipo != 'mensalidade' || (request.resource.data.referencia.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') && despesaId == 'mensalidade_' + request.resource.data.alunoId + '_' + request.resource.data.referencia))
+        && (request.resource.data.tipo != 'material' || (request.resource.data.referencia.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') && request.resource.data.operacaoId is string && request.resource.data.operacaoId.matches('^[a-f0-9-]{36}$') && despesaId == 'material_' + request.resource.data.operacaoId + '_' + request.resource.data.referencia))
         && request.resource.data.criadoPor == request.auth.uid
         && exists(/databases/$(database)/documents/alunos/$(request.resource.data.alunoId))
         && get(/databases/$(database)/documents/alunos/$(request.resource.data.alunoId)).data.responsavelId == request.resource.data.responsavelId
@@ -155,7 +156,7 @@ service cloud.firestore {
       allow create: if isFuncionarioAtivo() && request.resource.data.registradoPor == request.auth.uid
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && request.resource.data.dataPagamento is timestamp && request.resource.data.registradoEm is timestamp
-        && request.resource.data.metodoPagamento in ['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'transferencia', 'boleto', 'outros']
+        && request.resource.data.metodoPagamento in ['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'transferencia', 'boleto', 'link', 'outros']
         && getAfter(despesa(request.resource.data.despesaId)).data.ultimaOperacaoPagamento == historicoId
         && getAfter(despesa(request.resource.data.despesaId)).data.tipoOperacaoPagamento == 'pagamento';
       

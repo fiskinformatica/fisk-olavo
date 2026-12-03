@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import { EnderecoCep } from '../components/EnderecoCep';
 import { collection, addDoc, doc, getDoc, getDocs, query, where, updateDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Responsavel } from '../types';
 import { MaskedInput, MASKS } from '../components/MaskedInput';
-import { formatCPF, formatPhone, formatCEP, unformatCPF, unformatPhone, unformatCEP, cpfValido } from '../utils/formatters';
+import { capitalizarPalavrasLongas, formatCPF, formatPhone, formatCEP, unformatCPF, unformatPhone, unformatCEP, cpfValido } from '../utils/formatters';
 
 export function ResponsavelForm() {
   const { id } = useParams();
@@ -67,12 +68,12 @@ export function ResponsavelForm() {
         if (existentes.docs.some(d => d.id !== id)) { setErro('Já existe um responsável com este CPF.'); return; }
       }
       const dataToSave = {
-        nomeCompleto: formData.nomeCompleto.trim().replace(/\s+/g, ' '),
+        nomeCompleto: capitalizarPalavrasLongas(formData.nomeCompleto.trim().replace(/\s+/g, ' ')),
         cpf: unformatCPF(formData.cpf),
         telefone: unformatPhone(formData.telefone),
         email: formData.email.trim().toLowerCase(),
         parentesco: formData.parentesco,
-        endereco: formData.endereco,
+        endereco: capitalizarPalavrasLongas(formData.endereco.trim()),
         cep: unformatCEP(formData.cep),
       };
 
@@ -199,35 +200,7 @@ export function ResponsavelForm() {
                 </select>
               </div>
             </div>
-
-            <div>
-              <label htmlFor="cep" className="block text-sm text-gray-600 mb-2">
-                CEP
-              </label>
-              <MaskedInput
-                name="cep"
-                mask={MASKS.CEP}
-                value={formData.cep}
-                onChange={handleChange}
-                placeholder="00000-000"
-                className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="endereco" className="block text-sm text-gray-600 mb-2">
-                Endereço
-              </label>
-              <input
-                type="text"
-                id="endereco"
-                name="endereco"
-                value={formData.endereco}
-                onChange={handleChange}
-                placeholder="Rua, número, complemento, bairro, cidade - UF"
-                className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
-              />
-            </div>
+            <EnderecoCep value={formData} onChange={endereco => setFormData(atual => ({ ...atual, ...endereco }))} />
           </div>
 
           <div className="flex justify-end gap-4 pt-6">

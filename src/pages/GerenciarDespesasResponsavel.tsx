@@ -1,3 +1,4 @@
+import * as mascaraExibicao from '../utils/formatters';
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -290,10 +291,10 @@ export function GerenciarDespesasResponsavel() {
 
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{responsavel.nomeCompleto}</h1>
+            <h1 className="text-3xl font-bold text-gray-900">{mascaraExibicao.capitalizarPalavrasLongas(responsavel.nomeCompleto || '')}</h1>
             <div className="mt-2 space-y-1 text-gray-600">
-              <p>CPF: {responsavel.cpf}</p>
-              <p>Telefone: {responsavel.telefone}</p>
+              <p>CPF: {mascaraExibicao.formatCPF(responsavel.cpf || '')}</p>
+              <p>Telefone: {mascaraExibicao.formatPhone(responsavel.telefone || '')}</p>
               <p>Email: {responsavel.email}</p>
               <p className="font-medium mt-3">
                 {alunos.length} {alunos.length === 1 ? 'aluno' : 'alunos'} vinculado{alunos.length !== 1 ? 's' : ''}
@@ -323,8 +324,7 @@ export function GerenciarDespesasResponsavel() {
               >
                 <User className="text-fisk-600" size={24} />
                 <div>
-                  <p className="font-medium text-gray-900">{aluno.nomeCompleto}</p>
-                  <p className="text-sm text-gray-500">{aluno.turma} - {aluno.anoLetivo}</p>
+                  <p className="font-medium text-gray-900">{mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}</p>
                 </div>
               </Link>
             ))}
@@ -468,7 +468,7 @@ export function GerenciarDespesasResponsavel() {
                   <option value="">Selecione um aluno</option>
                   {alunos.map((aluno) => (
                     <option key={aluno.id} value={aluno.id}>
-                      {aluno.nomeCompleto} - {aluno.turma}
+                      {mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}
                     </option>
                   ))}
                 </select>

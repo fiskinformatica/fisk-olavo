@@ -30,7 +30,7 @@ export async function registrarPagamento(
       return { sucesso: false, mensagem: 'Informe um valor positivo em centavos e uma data válida.' };
     }
     if (dataSaoPaulo(dataPagamento) > dataSaoPaulo(new Date())) return { sucesso: false, mensagem: 'A data do pagamento não pode ser futura.' };
-    if (!['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'transferencia', 'boleto', 'outros'].includes(metodoPagamento)) return { sucesso: false, mensagem: 'Selecione uma forma de pagamento válida.' };
+    if (!['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'transferencia', 'boleto', 'link', 'outros'].includes(metodoPagamento)) return { sucesso: false, mensagem: 'Selecione uma forma de pagamento válida.' };
     const assinatura = JSON.stringify([centavos, metodoPagamento, dataSaoPaulo(dataPagamento), observacoes]);
     const pendente = localStorage.getItem(chave);
     const operacao = pendente ? JSON.parse(pendente) as { id: string; assinatura: string } : { id: crypto.randomUUID(), assinatura };

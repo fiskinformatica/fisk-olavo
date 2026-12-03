@@ -184,6 +184,45 @@ export async function criarMensalidadesLote(
   }
 }
 
+/** Cria cobranças de material por competência, permitindo lançamentos distintos no mesmo mês. */
+export async function criarMateriaisLote(
+  alunoId: string, responsavelId: string, meses: string[], valor: number,
+  diaVencimento: number, ano: string, usuarioId: string, titulo: string, operacaoId: string
+): Promise<{ sucesso: boolean; mensagem: string; criadas: number; confirmadas: number }> {
+  const erro = (mensagem: string) => ({ sucesso: false, mensagem, criadas: 0, confirmadas: 0 });
+  const centavos = Math.round(valor * 100);
+  const nome = titulo.trim();
+  if (!alunoId || !responsavelId || !usuarioId || !nome || nome.length > 120 || !/^[a-f0-9-]{36}$/.test(operacaoId) || !/^\d{4}$/.test(ano) || !meses.length || meses.some(m => !/^(0[1-9]|1[0-2])$/.test(m)) || !Number.isSafeInteger(centavos) || centavos <= 0 || Math.abs(valor * 100 - centavos) > 0.000001 || !Number.isInteger(diaVencimento) || diaVencimento < 1 || diaVencimento > 31) return erro('Confira o título, valor, período e dia de vencimento.');
+  const selecionados = [...new Set(meses)];
+  try {
+    const criadas = await runTransaction(db, async transaction => {
+      const refs = selecionados.map(mes => doc(db, 'despesas', `material_${operacaoId}_${ano}-${mes}`));
+      const [aluno, responsavel, ...existentes] = await Promise.all([
+        transaction.get(doc(db, 'alunos', alunoId)), transaction.get(doc(db, 'responsaveis', responsavelId)),
+        ...refs.map(ref => transaction.get(ref)),
+      ]);
+      if (!aluno.exists() || aluno.data().status === 'inativo' || aluno.data().excluido || aluno.data().responsavelId !== responsavelId || !responsavel.exists() || responsavel.data().excluido || responsavel.data().ativo === false) throw new Error('Aluno ou responsável indisponível, ou vínculo inválido.');
+      let novas = 0;
+      selecionados.forEach((mes, i) => {
+        const dia = Math.min(diaVencimento, new Date(Number(ano), Number(mes), 0).getDate());
+        const vencimento = new Date(`${ano}-${mes}-${String(dia).padStart(2, '0')}T12:00:00-03:00`);
+        if (existentes[i].exists()) {
+          const existente = existentes[i].data();
+          if (!existente || existente.alunoId !== alunoId || existente.responsavelId !== responsavelId || existente.valor !== centavos / 100 || existente.titulo !== nome || existente.dataVencimento?.toMillis() !== vencimento.getTime()) throw new Error('Esta operação já existe com dados diferentes.');
+          return;
+        }
+        transaction.set(refs[i], { alunoId, responsavelId, tipo: 'material', titulo: nome, operacaoId, valor: centavos / 100, valorPago: 0, dataVencimento: Timestamp.fromDate(vencimento), referencia: `${ano}-${mes}`, anoLetivo: ano, status: 'pendente', criadoEm: Timestamp.now(), atualizadoEm: Timestamp.now(), criadoPor: usuarioId, observacoes: '' });
+        novas++;
+      });
+      return novas;
+    });
+    return { sucesso: true, mensagem: `${selecionados.length} cobrança(s) de material confirmada(s).`, criadas, confirmadas: selecionados.length };
+  } catch (error) {
+    console.error('Erro ao criar cobranças de material:', error);
+    return erro(error instanceof Error && !('code' in error) ? error.message : 'Não foi possível lançar o material. Tente novamente.');
+  }
+}
+
 /**
  * Atualiza o status das despesas vencidas
  */

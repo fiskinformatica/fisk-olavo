@@ -1,6 +1,9 @@
+import * as mascaraExibicao from '../utils/formatters';
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import { AcaoLink } from '../components/ui/Acao';
+import { Pencil } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Despesa, Aluno, Responsavel, HistoricoPagamento, Usuario } from '../types';
@@ -151,6 +154,7 @@ export function DespesaDetail() {
       cartao_debito: 'Cartão de Débito',
       boleto: 'Boleto',
       transferencia: 'Transferência',
+      link: 'Link',
     };
     return metodo ? metodos[metodo] || metodo : '-';
   };
@@ -164,12 +168,7 @@ export function DespesaDetail() {
             <p className="text-gray-600 mt-2">Informações completas da cobrança</p>
           </div>
           <div className="flex gap-3">
-            <Link
-              to={`/financeiro/despesas/${id}/editar`}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-            >
-              Editar
-            </Link>
+            <AcaoLink to={`/financeiro/despesas/${id}/editar`} icone={<Pencil size={14} />}>Editar</AcaoLink>
             {situacao !== 'pago' && situacao !== 'cancelado' && !despesa.excluido && (
               <Link
                 to={`/financeiro/despesas/${id}/pagar`}
@@ -179,7 +178,7 @@ export function DespesaDetail() {
               </Link>
             )}
             <button
-              onClick={() => navigate('/visualizacao')}
+              onClick={() => navigate('/financeiro/despesas')}
               className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
             >
               Voltar
@@ -196,7 +195,7 @@ export function DespesaDetail() {
               <div>
                 <p className="text-sm font-medium text-gray-500">Tipo</p>
                 <p className="mt-1 text-sm text-gray-900">
-                  {despesa.titulo || (despesa.tipo === 'adesao' ? 'Adesão' : despesa.tipo === 'mensalidade' ? 'Mensalidade' : 'Outra')}
+                  {despesa.titulo || (despesa.tipo === 'adesao' ? 'Adesão' : despesa.tipo === 'mensalidade' ? 'Mensalidade' : despesa.tipo === 'material' ? 'Material didático' : 'Outra')}
                 </p>
               </div>
               <div>
@@ -204,7 +203,7 @@ export function DespesaDetail() {
                 <p className="mt-1 text-sm text-gray-900">{despesa.referencia}</p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Ano Letivo</p>
+                <p className="text-sm font-medium text-gray-500">Ano de referência</p>
                 <p className="mt-1 text-sm text-gray-900">{despesa.anoLetivo}</p>
               </div>
               <div>
@@ -258,10 +257,9 @@ export function DespesaDetail() {
               {aluno && (
                 <div>
                   <h3 className="font-medium text-gray-900 mb-2">Aluno</h3>
-                  <p className="text-sm text-gray-600">{aluno.nomeCompleto}</p>
-                  <p className="text-sm text-gray-600">CPF: {aluno.cpf}</p>
-                  <p className="text-sm text-gray-600">Turma: {aluno.turma}</p>
-                  <Link to={`/alunos/${aluno.id}`} className="text-sm text-fisk-600 hover:text-fisk-900">
+                  <p className="text-sm text-gray-600">{mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}</p>
+                  <p className="text-sm text-gray-600">CPF: {mascaraExibicao.formatCPF(aluno.cpf || '')}</p>
+                  <Link to={`/alunos/${aluno.id}`} state={{ from: `/financeiro/despesas/${id}` }} className="text-sm text-fisk-600 hover:text-fisk-900">
                     Ver detalhes →
                   </Link>
                 </div>
@@ -269,9 +267,9 @@ export function DespesaDetail() {
               {responsavel && (
                 <div>
                   <h3 className="font-medium text-gray-900 mb-2">Responsável</h3>
-                  <p className="text-sm text-gray-600">{responsavel.nomeCompleto}</p>
-                  <p className="text-sm text-gray-600">CPF: {responsavel.cpf}</p>
-                  <p className="text-sm text-gray-600">Telefone: {responsavel.telefone}</p>
+                  <p className="text-sm text-gray-600">{mascaraExibicao.capitalizarPalavrasLongas(responsavel.nomeCompleto || '')}</p>
+                  <p className="text-sm text-gray-600">CPF: {mascaraExibicao.formatCPF(responsavel.cpf || '')}</p>
+                  <p className="text-sm text-gray-600">Telefone: {mascaraExibicao.formatPhone(responsavel.telefone || '')}</p>
                   <Link to={`/responsaveis/${responsavel.id}`} className="text-sm text-fisk-600 hover:text-fisk-900">
                     Ver detalhes →
                   </Link>

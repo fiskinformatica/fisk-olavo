@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -7,10 +7,13 @@ import { Despesa, Aluno, Responsavel } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { excluirDespesa } from '../services/pagamentosService';
 import { inconsistenciaFinanceira, situacaoFinanceira, vencida } from '../utils/financeiro';
+import { capitalizarPalavrasLongas } from '../utils/formatters';
 import { ModalPagamento } from '../components/ModalPagamento';
-import { ChevronDown, Download, Plus, Search, SlidersHorizontal, ReceiptText } from 'lucide-react';
+import { ChevronDown, Download, Eye, Plus, Search, SlidersHorizontal, ReceiptText, CircleDollarSign, XCircle } from 'lucide-react';
+import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
 
 export function DespesasList() {
+  const [parametros] = useSearchParams();
   const [despesas, setDespesas] = useState<(Despesa & { aluno?: Aluno; responsavel?: Responsavel })[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
@@ -19,8 +22,7 @@ export function DespesasList() {
   const [filtroAnoLetivo, setFiltroAnoLetivo] = useState<string>(String(new Date().getFullYear()));
   const [filtroReferencia, setFiltroReferencia] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [turma, setTurma] = useState('');
-  const [categoria, setCategoria] = useState('');
+  const [categoria, setCategoria] = useState(parametros.get('categoria') === 'material' ? 'material' : '');
   const [vencimentoInicio, setVencimentoInicio] = useState('');
   const [vencimentoFim, setVencimentoFim] = useState('');
   const [agruparPor, setAgruparPor] = useState<'nenhum' | 'aluno' | 'mes' | 'responsavel'>('nenhum');
@@ -83,7 +85,7 @@ export function DespesasList() {
   };
 
   const situacao = situacaoFinanceira;
-  const exibirResultados = Boolean(searchTerm.trim() || filtroReferencia.trim() || filtroStatus !== 'todos' || filtroAnoLetivo !== String(new Date().getFullYear()) || turma || categoria || vencimentoInicio || vencimentoFim || agruparPor !== 'nenhum');
+  const exibirResultados = Boolean(searchTerm.trim() || filtroReferencia.trim() || filtroStatus !== 'todos' || filtroAnoLetivo !== String(new Date().getFullYear()) || categoria || vencimentoInicio || vencimentoFim || agruparPor !== 'nenhum');
   const filteredDespesas = despesas.filter(d => {
     const matchStatus = filtroStatus === 'todos' || situacao(d) === filtroStatus;
     const busca = searchTerm.trim().toLowerCase();
@@ -92,7 +94,7 @@ export function DespesasList() {
       d.responsavel?.nomeCompleto.toLowerCase().includes(busca);
     const matchReferencia = !filtroReferencia.trim() || (d.referencia || '').includes(filtroReferencia.trim());
     const data = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d.dataVencimento);
-    return matchStatus && matchSearch && matchReferencia && (!turma || d.aluno?.turma === turma) && (!categoria || d.tipo === categoria) && (!vencimentoInicio || data >= vencimentoInicio) && (!vencimentoFim || data <= vencimentoFim);
+    return matchStatus && matchSearch && matchReferencia && (!categoria || d.tipo === categoria) && (!vencimentoInicio || data >= vencimentoInicio) && (!vencimentoFim || data <= vencimentoFim);
   });
 
   // Calcular totalizadores
@@ -185,6 +187,8 @@ export function DespesasList() {
         return 'Adesão';
       case 'mensalidade':
         return 'Mensalidade';
+      case 'material':
+        return 'Material didático';
       default:
         return 'Outra';
     }
@@ -205,6 +209,7 @@ export function DespesasList() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={exportarCsv} className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50"><Download size={16} /> Exportar CSV</button>
+            <Link to="/financeiro/lancamento-mensalidades?tipo=material" className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50"><Plus size={17} /> Lançar material</Link>
             <Link to="/financeiro/lancamento-mensalidades" className="inline-flex h-11 items-center gap-2 rounded-xl bg-fisk-600 px-4 text-sm font-medium text-white hover:bg-fisk-700"><Plus size={17} /> Lançar mensalidades</Link>
           </div>
         </div>
@@ -225,7 +230,7 @@ export function DespesasList() {
               </select>
             </div>
             <div className="lg:col-span-2">
-              <label htmlFor="ano-cobranca" className={rotulo}>Ano letivo</label>
+              <label htmlFor="ano-cobranca" className={rotulo}>Ano de referência</label>
               <select id="ano-cobranca" value={filtroAnoLetivo} onChange={e => setFiltroAnoLetivo(e.target.value)} className={campo}>
                 {Array.from({ length: 11 }, (_, i) => new Date().getFullYear() - 5 + i).map(ano => <option key={ano} value={ano}>{ano}</option>)}
               </select>
@@ -246,8 +251,7 @@ export function DespesasList() {
               <SlidersHorizontal size={15} /> Filtros avançados <ChevronDown size={15} className="ml-1 transition-transform group-open:rotate-180" />
             </summary>
             <div className="grid grid-cols-1 gap-4 px-4 pb-5 sm:grid-cols-2 lg:grid-cols-4 lg:px-5">
-              <label className={rotulo}>Turma<select className={`${campo} mt-1.5`} value={turma} onChange={e => setTurma(e.target.value)}><option value="">Todas</option>{Array.from(new Set(despesas.map(d => d.aluno?.turma).filter((v): v is string => !!v))).sort().map(v => <option key={v}>{v}</option>)}</select></label>
-              <label className={rotulo}>Categoria<select className={`${campo} mt-1.5`} value={categoria} onChange={e => setCategoria(e.target.value)}><option value="">Todas</option><option value="mensalidade">Mensalidade</option><option value="adesao">Adesão</option><option value="outra">Outra</option></select></label>
+              <label className={rotulo}>Categoria<select className={`${campo} mt-1.5`} value={categoria} onChange={e => setCategoria(e.target.value)}><option value="">Todas</option><option value="mensalidade">Mensalidade</option><option value="material">Material didático</option><option value="adesao">Adesão</option><option value="outra">Outra</option></select></label>
               <label className={rotulo}>Vencimento inicial<input type="date" className={`${campo} mt-1.5`} value={vencimentoInicio} onChange={e => setVencimentoInicio(e.target.value)} /></label>
               <label className={rotulo}>Vencimento final<input type="date" className={`${campo} mt-1.5`} value={vencimentoFim} onChange={e => setVencimentoFim(e.target.value)} /></label>
             </div>
@@ -283,7 +287,7 @@ export function DespesasList() {
                   <Container key={nomeGrupo} className="group border-b border-neutral-100 last:border-b-0">
                     {agrupado && <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-2 bg-neutral-50/80 px-5 py-4 text-sm hover:bg-neutral-100/80 [&::-webkit-details-marker]:hidden">
                       <ChevronDown size={16} className="text-neutral-400 transition-transform group-open:rotate-180" />
-                      <div className="min-w-[180px] flex-1"><p className="font-semibold text-neutral-800">{agruparPor === 'responsavel' ? despesasGrupo[0].responsavel?.nomeCompleto || 'Sem responsável' : nomeGrupo}</p><p className="mt-0.5 text-xs text-neutral-500">{new Set(despesasGrupo.map(d => d.alunoId)).size} aluno(s) · {despesasGrupo.length} cobrança(s)</p></div>
+                      <div className="min-w-[180px] flex-1"><p className="font-semibold text-neutral-800">{capitalizarPalavrasLongas(agruparPor === 'responsavel' ? despesasGrupo[0].responsavel?.nomeCompleto || 'Sem responsável' : nomeGrupo)}</p><p className="mt-0.5 text-xs text-neutral-500">{new Set(despesasGrupo.map(d => d.alunoId)).size} aluno(s) · {despesasGrupo.length} cobrança(s)</p></div>
                       {despesasGrupo.some(inconsistenciaFinanceira) ? <span className="text-xs text-red-700">Totais indisponíveis: revisão necessária</span> : <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-neutral-500"><span>Total <strong className="ml-1 text-neutral-800">{moeda(subtotal)}</strong></span><span>Recebido <strong className="ml-1 text-emerald-700">{moeda(recebido)}</strong></span><span>A receber <strong className="ml-1 text-neutral-800">{moeda(subtotal - recebido)}</strong></span><span>Vencido <strong className="ml-1 text-red-700">{moeda(vencido)}</strong></span></div>}
                     </summary>}
                     <table className="w-full min-w-[950px] text-left text-sm">
@@ -292,13 +296,13 @@ export function DespesasList() {
                       </tr></thead>
                       <tbody className="divide-y divide-neutral-100">
                         {despesasGrupo.map(despesa => <tr key={despesa.id} className="transition-colors hover:bg-neutral-50/70">
-                          <td className="px-5 py-4"><div className="font-medium text-neutral-900">{despesa.aluno?.nomeCompleto || 'Aluno não encontrado'}</div><div className="mt-0.5 text-xs text-neutral-500">{despesa.responsavel?.nomeCompleto || 'Responsável não encontrado'}</div></td>
+                          <td className="px-5 py-4"><div className="font-medium text-neutral-900">{capitalizarPalavrasLongas(despesa.aluno?.nomeCompleto || 'Aluno não encontrado')}</div><div className="mt-0.5 text-xs text-neutral-500">{capitalizarPalavrasLongas(despesa.responsavel?.nomeCompleto || 'Responsável não encontrado')}</div></td>
                           <td className="px-4 py-4"><div className="text-neutral-800">{despesa.titulo || getTipoLabel(despesa.tipo)}</div><div className="mt-0.5 text-xs text-neutral-400">{despesa.referencia || '—'}</div></td>
                           <td className="whitespace-nowrap px-4 py-4"><div className="font-semibold tabular-nums text-neutral-900">{moeda(despesa.valor)}</div>{!!despesa.valorPago && despesa.valorPago > 0 && <div className="mt-0.5 text-xs text-emerald-700">Recebido {moeda(despesa.valorPago)}</div>}</td>
                           <td className="whitespace-nowrap px-4 py-4 text-neutral-600">{despesa.dataVencimento.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</td>
                           <td className="whitespace-nowrap px-4 py-4"><span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${getStatusColor(situacao(despesa))}`}>{inconsistenciaFinanceira(despesa) ? 'Revisão necessária' : getStatusLabel(situacao(despesa))}{situacao(despesa) === 'parcial' && vencida(despesa) ? ' · vencido' : ''}</span></td>
                           <td className="whitespace-nowrap px-4 py-4 text-neutral-500">{despesa.dataPagamento?.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) || '—'}</td>
-                          <td className="whitespace-nowrap px-5 py-4 text-right text-xs font-medium"><div className="flex items-center justify-end gap-3"><Link to={`/financeiro/despesas/${despesa.id}`} className="text-neutral-600 hover:text-neutral-900">Detalhes</Link>{!inconsistenciaFinanceira(despesa) && situacao(despesa) !== 'pago' && situacao(despesa) !== 'cancelado' && <button type="button" onClick={() => setPagamento(despesa)} className="rounded-md bg-emerald-50 px-2.5 py-1.5 text-emerald-700 hover:bg-emerald-100">Registrar pagamento</button>}{isAdmin && <button type="button" onClick={() => handleDelete(despesa.id!)} className="text-neutral-400 hover:text-red-700">Cancelar</button>}</div></td>
+                          <td className="whitespace-nowrap px-5 py-4 text-right text-xs font-medium"><div className="flex items-center justify-end gap-2"><AcaoLink to={`/financeiro/despesas/${despesa.id}`} icone={<Eye size={14} />}>Ver</AcaoLink>{!inconsistenciaFinanceira(despesa) && situacao(despesa) !== 'pago' && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => setPagamento(despesa)} variante="destaque" icone={<CircleDollarSign size={14} />}>Receber</AcaoBotao>}{isAdmin && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => handleDelete(despesa.id!)} variante="perigo" icone={<XCircle size={14} />}>Cancelar</AcaoBotao>}</div></td>
                         </tr>)}
                       </tbody>
                     </table>

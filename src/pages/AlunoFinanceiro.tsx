@@ -201,7 +201,7 @@ export function AlunoFinanceiro() {
         <div className="flex items-center justify-between">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Ano Letivo
+              Ano de referência
             </label>
             <select
               value={filtroAnoLetivo}

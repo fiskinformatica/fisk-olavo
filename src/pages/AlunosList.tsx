@@ -1,5 +1,6 @@
+import * as mascaraExibicao from '../utils/formatters';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -8,8 +9,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { desativarAluno, reativarAluno } from '../services/crudService';
 import { ModalConfirmacao } from '../components/ModalConfirmacao';
 import { useToast } from '../contexts/ToastContext';
+import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
+import { Eye, Pencil, UserCheck, UserX } from 'lucide-react';
 
 export function AlunosList() {
+  const localizacao = useLocation();
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -61,8 +65,7 @@ export function AlunosList() {
 
   const filteredAlunos = alunos.filter(a => (situacao === 'todos' || (situacao === 'arquivado' ? !!a.excluido : !a.excluido && (a.status || 'ativo') === situacao)) && (
     a.nomeCompleto.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (a.cpf || '').includes(searchTerm) ||
-    (a.turma || '').toLowerCase().includes(searchTerm.toLowerCase())
+    (a.cpf || '').includes(searchTerm)
   ));
 
   return (
@@ -87,7 +90,7 @@ export function AlunosList() {
           <label className="mb-3 flex flex-wrap items-center gap-3 text-sm font-medium text-neutral-700">Situação <select value={situacao} onChange={e => setSituacao(e.target.value)}><option value="ativo">Ativos</option><option value="inativo">Inativos</option><option value="arquivado">Arquivados</option><option value="todos">Todos</option></select></label>
           <input
             type="text"
-            placeholder="Buscar por nome, CPF ou turma..."
+            placeholder="Buscar por nome ou CPF..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
@@ -116,12 +119,6 @@ export function AlunosList() {
                     CPF
                   </th>
                   <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Turma
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Ano Letivo
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
                     Status
                   </th>
                   <th className="px-5 py-3 text-right text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
@@ -133,16 +130,10 @@ export function AlunosList() {
                 {filteredAlunos.map((aluno) => (
                   <tr key={aluno.id} className="hover:bg-stone-50/70">
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <div className="text-sm font-medium text-stone-900">{aluno.nomeCompleto}</div>
+                      <div className="text-sm font-medium text-stone-900">{mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}</div>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <div className="text-sm text-stone-500">{aluno.cpf}</div>
-                    </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap">
-                      <div className="text-sm text-stone-500">{aluno.turma}</div>
-                    </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap">
-                      <div className="text-sm text-stone-500">{aluno.anoLetivo}</div>
+                      <div className="text-sm text-stone-500">{mascaraExibicao.formatCPF(aluno.cpf || '')}</div>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <span
@@ -156,26 +147,15 @@ export function AlunosList() {
                       </span>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap text-right text-sm font-medium">
-                      <Link
-                        to={`/alunos/${aluno.id}`}
-                        className="text-fisk-600 hover:text-fisk-900 mr-4"
-                      >
-                        Ver
-                      </Link>
-                      <Link
-                        to={`/alunos/${aluno.id}/editar`}
-                        className="text-green-600 hover:text-green-900 mr-4"
-                      >
-                        Editar
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                      <AcaoLink to={`/alunos/${aluno.id}`} state={{ from: localizacao.pathname + localizacao.search }} icone={<Eye size={14} />}>Ver</AcaoLink>
+                      <AcaoLink to={`/alunos/${aluno.id}/editar`} state={{ from: localizacao.pathname + localizacao.search }} icone={<Pencil size={14} />}>Editar</AcaoLink>
                       {isAdmin && !aluno.excluido && (
-                        <button
-                          onClick={() => setSelecionado(aluno)}
-                          className="text-red-600 hover:text-red-900"
-                        >
+                        <AcaoBotao onClick={() => setSelecionado(aluno)} variante={aluno.status === 'inativo' ? 'normal' : 'perigo'} icone={aluno.status === 'inativo' ? <UserCheck size={14} /> : <UserX size={14} />}>
                           {aluno.status === 'inativo' ? 'Reativar' : 'Inativar'}
-                        </button>
+                        </AcaoBotao>
                       )}
+                      </div>
                     </td>
                   </tr>
                 ))}

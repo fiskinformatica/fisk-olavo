@@ -8,7 +8,8 @@ import { Layout } from '../components/Layout';
 import { MaskedInput, MASKS } from '../components/MaskedInput';
 import { unformatCPF } from '../utils/formatters';
 import { atualizarAluno } from '../services/crudService';
-import TurmaSelector from '../components/TurmaSelector';
+import { dataCivilParaCampo, dataCivilParaDate } from '../utils/dataCivil';
+import { DataNascimento } from '../components/DataNascimento';
 
 export function AlunoEdit() {
   const { id } = useParams<{ id: string }>();
@@ -24,8 +25,6 @@ export function AlunoEdit() {
     cpf: '',
     email: '',
     dataNascimento: '',
-    turma: '',
-    anoLetivo: '',
     status: 'ativo' as 'ativo' | 'inativo',
   });
 
@@ -36,7 +35,7 @@ export function AlunoEdit() {
   const carregarAluno = async () => {
     if (!id) {
       toast.error('ID do aluno não fornecido');
-      navigate('/visualizacao');
+      navigate('/alunos');
       return;
     }
 
@@ -64,8 +63,8 @@ export function AlunoEdit() {
         setAluno(alunoData);
         
         // Formatar data para input[type="date"]
-        const dataNascFormatted = alunoData.dataNascimento
-          ? alunoData.dataNascimento.toISOString().split('T')[0]
+        const dataNascFormatted = data.dataNascimento?.toDate()
+          ? dataCivilParaCampo(data.dataNascimento.toDate())
           : '';
 
         setFormData({
@@ -73,13 +72,11 @@ export function AlunoEdit() {
           cpf: alunoData.cpf || '',
           email: alunoData.email || '',
           dataNascimento: dataNascFormatted,
-          turma: alunoData.turma || '',
-          anoLetivo: alunoData.anoLetivo || '',
           status: alunoData.status || 'ativo',
         });
       } else {
         toast.error('Aluno não encontrado');
-        navigate('/visualizacao');
+        navigate('/alunos');
       }
     } catch (error) {
       console.error('Erro ao carregar aluno:', error);
@@ -98,9 +95,7 @@ export function AlunoEdit() {
         nomeCompleto: formData.nomeCompleto,
         cpf: unformatCPF(formData.cpf),
         email: formData.email,
-        dataNascimento: new Date(formData.dataNascimento),
-        turma: formData.turma,
-        anoLetivo: formData.anoLetivo,
+        dataNascimento: dataCivilParaDate(formData.dataNascimento),
         status: formData.status,
       });
 
@@ -210,45 +205,7 @@ export function AlunoEdit() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">
-                  Data de Nascimento *
-                </label>
-                <input
-                  type="date"
-                  value={formData.dataNascimento}
-                  onChange={(e) =>
-                    setFormData({ ...formData, dataNascimento: e.target.value })
-                  }
-                  required
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">
-                  Turma *
-                </label>
-                <TurmaSelector
-                  value={formData.turma}
-                  onChange={(turma) => setFormData({ ...formData, turma })}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">
-                  Ano Letivo *
-                </label>
-                <input
-                  type="text"
-                  value={formData.anoLetivo}
-                  onChange={(e) =>
-                    setFormData({ ...formData, anoLetivo: e.target.value })
-                  }
-                  required
-                  placeholder="2027"
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                />
+                <DataNascimento value={formData.dataNascimento} onChange={dataNascimento => setFormData(atual => ({ ...atual, dataNascimento }))} required />
               </div>
 
               <div>

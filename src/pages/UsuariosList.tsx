@@ -6,6 +6,8 @@ import { Usuario } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { ModalConfirmacao } from '../components/ModalConfirmacao';
+import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
+import { Pencil, Trash2, UserCheck, UserX } from 'lucide-react';
 
 export function UsuariosList() {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -171,25 +173,15 @@ export function UsuariosList() {
                       </div>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap text-right text-sm font-medium">
-                      <Link
-                        to={`/usuarios/${usuario.uid}/editar`}
-                        className="text-fisk-600 hover:text-fisk-900 mr-4 transition-colors"
-                      >
-                        Editar
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                      <AcaoLink to={`/usuarios/${usuario.uid}/editar`} icone={<Pencil size={14} />}>Editar</AcaoLink>
                       {usuario.uid !== usuarioLogado?.uid && usuario.role !== 'admin' && (
-                        <button
-                          onClick={() => setSelecionado(usuario)}
-                          className={`transition-colors ${
-                            usuario.ativo 
-                              ? 'text-red-600 hover:text-red-900' 
-                              : 'text-green-600 hover:text-green-900'
-                          }`}
-                        >
+                        <AcaoBotao onClick={() => setSelecionado(usuario)} variante={usuario.ativo ? 'perigo' : 'normal'} icone={usuario.ativo ? <UserX size={14} /> : <UserCheck size={14} />}>
                           {usuario.ativo ? 'Desativar' : 'Ativar'}
-                        </button>
+                        </AcaoBotao>
                       )}
-                      {usuario.uid !== usuarioLogado?.uid && <button type="button" onClick={() => setExclusao(usuario)} className="ml-4 text-red-700 hover:underline">Excluir permanentemente</button>}
+                      {usuario.uid !== usuarioLogado?.uid && <AcaoBotao onClick={() => setExclusao(usuario)} variante="perigo" icone={<Trash2 size={14} />}>Excluir</AcaoBotao>}
+                      </div>
                     </td>
                   </tr>
                 ))}

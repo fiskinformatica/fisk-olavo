@@ -1,6 +1,9 @@
+import * as mascaraExibicao from '../utils/formatters';
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import { AcaoLink } from '../components/ui/Acao';
+import { Pencil } from 'lucide-react';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Responsavel, Aluno, Despesa } from '../types';
@@ -118,18 +121,13 @@ export function ResponsavelDetail() {
       <div className="mb-8">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{responsavel.nomeCompleto}</h1>
+            <h1 className="text-3xl font-bold text-gray-900">{mascaraExibicao.capitalizarPalavrasLongas(responsavel.nomeCompleto || '')}</h1>
             <p className="text-gray-600 mt-2">Detalhes do responsável</p>
           </div>
           <div className="flex gap-3">
-            <Link
-              to={`/responsaveis/${id}/editar`}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-            >
-              Editar
-            </Link>
+            <AcaoLink to={`/responsaveis/${id}/editar`} icone={<Pencil size={14} />}>Editar</AcaoLink>
             <button
-              onClick={() => navigate('/visualizacao')}
+              onClick={() => navigate('/responsaveis')}
               className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
             >
               Voltar
@@ -145,11 +143,11 @@ export function ResponsavelDetail() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <p className="text-sm font-medium text-gray-500">CPF</p>
-                <p className="mt-1 text-sm text-gray-900">{responsavel.cpf}</p>
+                <p className="mt-1 text-sm text-gray-900">{mascaraExibicao.formatCPF(responsavel.cpf || '')}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">Telefone</p>
-                <p className="mt-1 text-sm text-gray-900">{responsavel.telefone}</p>
+                <p className="mt-1 text-sm text-gray-900">{mascaraExibicao.formatPhone(responsavel.telefone || '')}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">E-mail</p>
@@ -161,11 +159,11 @@ export function ResponsavelDetail() {
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">CEP</p>
-                <p className="mt-1 text-sm text-gray-900">{responsavel.cep}</p>
+                <p className="mt-1 text-sm text-gray-900">{mascaraExibicao.formatCEP(responsavel.cep || '')}</p>
               </div>
               <div className="md:col-span-2">
                 <p className="text-sm font-medium text-gray-500">Endereço</p>
-                <p className="mt-1 text-sm text-gray-900">{responsavel.endereco}</p>
+                <p className="mt-1 text-sm text-gray-900">{mascaraExibicao.capitalizarPalavrasLongas(responsavel.endereco || '')}</p>
               </div>
             </div>
           </div>
@@ -194,11 +192,9 @@ export function ResponsavelDetail() {
                   >
                     <div className="flex justify-between items-start">
                       <div>
-                        <h3 className="font-medium text-gray-900">{aluno.nomeCompleto}</h3>
+                        <h3 className="font-medium text-gray-900">{mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}</h3>
                         <div className="mt-2 space-y-1">
-                          <p className="text-xs text-gray-600">CPF: {aluno.cpf}</p>
-                          <p className="text-xs text-gray-600">Turma: {aluno.turma}</p>
-                          <p className="text-xs text-gray-600">Ano Letivo: {aluno.anoLetivo}</p>
+                          <p className="text-xs text-gray-600">CPF: {mascaraExibicao.formatCPF(aluno.cpf || '')}</p>
                         </div>
                       </div>
                       <div className="flex flex-col items-end space-y-2">
@@ -213,12 +209,14 @@ export function ResponsavelDetail() {
                         </span>
                         <Link
                           to={`/alunos/${aluno.id}`}
+                          state={{ from: `/responsaveis/${id}` }}
                           className="text-xs text-fisk-600 hover:text-fisk-900"
                         >
                           Ver detalhes
                         </Link>
                         <Link
                           to={`/alunos/${aluno.id}/financeiro`}
+                          state={{ from: `/responsaveis/${id}` }}
                           className="text-xs text-green-600 hover:text-green-900"
                         >
                           Financeiro →
@@ -296,7 +294,7 @@ export function ResponsavelDetail() {
                             }
                           `}
                         >
-                          {aluno.nomeCompleto}
+                          {mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}
                         </button>
                       ))}
                     </nav>
@@ -313,11 +311,12 @@ export function ResponsavelDetail() {
                       <div key={aluno.id} className="space-y-4">
                         <div className="flex items-center justify-between">
                           <div>
-                            <h3 className="font-semibold text-gray-900">{aluno.nomeCompleto}</h3>
-                            <p className="text-xs text-gray-500">{aluno.turma} - Ano {anoLetivo}</p>
+                            <h3 className="font-semibold text-gray-900">{mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}</h3>
+                            <p className="text-xs text-gray-500">Cobranças de {anoLetivo}</p>
                           </div>
                           <Link
                             to={`/alunos/${aluno.id}/financeiro`}
+                            state={{ from: `/responsaveis/${id}` }}
                             className="text-xs text-fisk-600 hover:text-fisk-800 font-medium"
                           >
                             Ver detalhes completos →
@@ -370,7 +369,7 @@ export function ResponsavelDetail() {
                             to={`/financeiro/lancamento-mensalidades?responsavelId=${id}&alunoId=${aluno.id}`}
                             className="flex-1 text-center px-4 py-2 bg-fisk-500 text-white rounded-lg hover:bg-fisk-600 text-sm font-medium"
                           >
-                            Lançar Mensalidades para {aluno.nomeCompleto}
+                            Lançar Mensalidades para {mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}
                           </Link>
                         </div>
                       </div>

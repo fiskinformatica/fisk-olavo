@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { Responsavel, Aluno, Despesa } from '../types';
+import { capitalizarPalavrasLongas } from '../utils/formatters';
 
 // ==========================================
 // RESPONSÁVEIS
@@ -24,6 +25,8 @@ export async function atualizarResponsavel(
     
     await updateDoc(docRef, {
       ...dados,
+      ...(dados.nomeCompleto !== undefined ? { nomeCompleto: capitalizarPalavrasLongas(dados.nomeCompleto.trim()) } : {}),
+      ...(dados.endereco !== undefined ? { endereco: capitalizarPalavrasLongas(dados.endereco.trim()) } : {}),
       atualizadoEm: Timestamp.now(),
     });
 
@@ -81,6 +84,7 @@ export async function atualizarAluno(
     
     // Se a data de nascimento foi alterada, converter para Timestamp
     const dadosAtualizados: any = { ...dados };
+    if (dados.nomeCompleto !== undefined) dadosAtualizados.nomeCompleto = capitalizarPalavrasLongas(dados.nomeCompleto.trim());
     if (dados.dataNascimento && dados.dataNascimento instanceof Date) {
       dadosAtualizados.dataNascimento = Timestamp.fromDate(dados.dataNascimento);
     }

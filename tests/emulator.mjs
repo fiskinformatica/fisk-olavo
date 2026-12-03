@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { signInAnonymously, signOut, connectAuthEmulator } from 'firebase/auth';
 import { connectFirestoreEmulator, collection, getDocs, doc, setDoc, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { auth, db, registrarPagamento, estornarPagamento, excluirDespesa, criarMensalidadesLote } from './.emulator-build.mjs';
+import { auth, db, registrarPagamento, estornarPagamento, excluirDespesa, criarMateriaisLote, criarMensalidadesLote } from './.emulator-build.mjs';
 
 // Emulator only: the owner token seeds role documents without touching any real project.
 globalThis.localStorage = (() => { const values = new Map(); return { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) }; })();
@@ -27,12 +27,20 @@ await updateDoc(doc(db, 'responsaveis', 'r1'), { ativo: true });
 const criada = await criarMensalidadesLote('a1', 'r1', ['03'], 100, 10, '2027', user.uid);
 assert.equal(criada.sucesso, true, criada.mensagem);
 assert.equal((await criarMensalidadesLote('a1', 'r1', ['03'], 100, 10, '2027', user.uid)).sucesso, false);
+const opMaterial = '00000000-0000-4000-8000-000000000001';
+const opOutro = '00000000-0000-4000-8000-000000000002';
+assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 50, 10, '2027', user.uid, 'Livro', opMaterial)).sucesso, true);
+assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 50, 10, '2027', user.uid, 'Livro', opMaterial)).sucesso, true);
+assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 75, 10, '2027', user.uid, 'Apostila', opOutro)).sucesso, true);
+assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 75, 10, '2027', user.uid, 'Outro', opMaterial)).sucesso, false);
+assert.equal((await getDoc(doc(db, 'despesas', `material_${opMaterial}_2027-03`))).data().titulo, 'Livro');
+assert.equal((await getDoc(doc(db, 'despesas', `material_${opOutro}_2027-03`))).data().titulo, 'Apostila');
 const concorrentes = await Promise.all([
   criarMensalidadesLote('a2', 'r1', ['03'], 100, 10, '2027', user.uid),
   criarMensalidadesLote('a2', 'r1', ['03'], 100, 10, '2027', user.uid),
 ]);
 assert.equal(concorrentes.filter(r => r.sucesso).length, 1);
-assert.equal((await registrarPagamento('mensalidade_a2_2027-03', 100, 'dinheiro', new Date('2026-01-01T15:00:00Z'), '', user.uid)).sucesso, true);
+assert.equal((await registrarPagamento('mensalidade_a2_2027-03', 100, 'link', new Date('2026-01-01T15:00:00Z'), '', user.uid)).sucesso, true);
 const id = 'mensalidade_a1_2027-03';
 assert.equal((await registrarPagamento(id, 40, 'pix', new Date('2026-01-01T15:00:00Z'), '', user.uid)).sucesso, true);
 assert.equal((await getDoc(doc(db, 'despesas', id))).data().valorPago, 40);

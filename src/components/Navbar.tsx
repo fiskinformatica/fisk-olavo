@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, ChevronLeft, ChevronRight, CircleDollarSign, LayoutDashboard, LogOut, Settings, Users } from 'lucide-react';
+import { BookOpen, CircleDollarSign, LayoutDashboard, LogOut, Settings, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import logo from '../assets/logo-fisk.svg';
 
@@ -8,7 +7,6 @@ export function Navbar() {
   const { usuario, signOut, isAdmin } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [recolhida, setRecolhida] = useState(false);
   const links = [
     { label: 'Visão geral', path: '/', icon: LayoutDashboard, active: pathname === '/' },
     { label: 'Mensalidades', path: '/financeiro/despesas', icon: CircleDollarSign, active: pathname.startsWith('/financeiro') },
@@ -17,17 +15,16 @@ export function Navbar() {
     ...(isAdmin ? [{ label: 'Usuários', path: '/usuarios', icon: Settings, active: pathname.startsWith('/usuarios') }] : []),
   ];
   return (
-    <aside className={`bg-white border-r border-stone-200/80 flex flex-col shrink-0 min-h-screen ${recolhida ? 'w-16' : 'w-52'}`}>
-      <div className="h-[72px] flex items-center justify-between px-3 border-b border-stone-100">
-        {!recolhida && <Link to="/" aria-label="Fisk, início"><img src={logo} alt="Fisk Olavo Bilíngue" className="h-8 max-w-28" /></Link>}
-        <button type="button" onClick={() => setRecolhida(!recolhida)} className="rounded-xl p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fisk-500/40" aria-label={recolhida ? 'Expandir menu' : 'Recolher menu'}>{recolhida ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button>
+    <aside className="flex min-h-screen w-[76px] shrink-0 flex-col border-r border-stone-200/80 bg-white sm:w-52">
+      <div className="flex h-[76px] items-center justify-center border-b border-stone-100 px-3">
+        <Link to="/" aria-label="Fisk, início" className="flex items-center justify-center"><img src={logo} alt="Fisk Olavo Bilíngue" className="h-8 max-w-[52px] sm:h-9 sm:max-w-32" /></Link>
       </div>
       <nav aria-label="Navegação principal" className="space-y-1 p-2.5">
-        {links.map(({ label, path, icon: Icon, active }) => <Link key={path} to={path} title={label} aria-current={active ? 'page' : undefined} className={`flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fisk-500/40 ${active ? 'bg-fisk-50 text-fisk-700 font-semibold' : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'}`}><Icon size={18} strokeWidth={1.8} className="shrink-0" />{!recolhida && label}</Link>)}
+        {links.map(({ label, path, icon: Icon, active }) => <Link key={path} to={path} title={label} aria-current={active ? 'page' : undefined} className={`flex min-h-11 items-center justify-center gap-3 rounded-xl px-3 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fisk-500/40 sm:justify-start ${active ? 'bg-fisk-50 font-semibold text-fisk-700' : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'}`}><span className="flex h-6 w-6 shrink-0 items-center justify-center"><Icon size={18} strokeWidth={1.8} /></span><span className="hidden sm:inline">{label}</span></Link>)}
       </nav>
       <div className="mt-auto p-3 border-t border-stone-100">
-        {!recolhida && <p className="truncate px-1 pb-2 text-xs font-medium text-stone-500">{usuario?.nome}</p>}
-        <button type="button" onClick={async () => { await signOut(); navigate('/login'); }} title="Sair" className="flex items-center gap-3 rounded-lg p-1 text-sm text-stone-600 hover:text-fisk-700"><LogOut size={18} strokeWidth={1.8} />{!recolhida && 'Sair'}</button>
+        <p className="hidden truncate px-1 pb-2 text-xs font-medium text-stone-500 sm:block">{usuario?.nome}</p>
+        <button type="button" onClick={async () => { await signOut(); navigate('/login'); }} title="Sair" aria-label="Sair" className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-stone-200 bg-white px-3 text-sm font-medium text-stone-600 transition hover:border-fisk-200 hover:bg-fisk-50 hover:text-fisk-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fisk-500/40 sm:justify-start"><span className="flex h-6 w-6 shrink-0 items-center justify-center"><LogOut size={18} strokeWidth={1.8} /></span><span className="hidden sm:inline">Sair</span></button>
       </div>
     </aside>
   );

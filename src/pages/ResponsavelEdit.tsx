@@ -5,6 +5,7 @@ import { db } from '../lib/firebase';
 import { Responsavel } from '../types';
 import { useToast } from '../contexts/ToastContext';
 import { Layout } from '../components/Layout';
+import { EnderecoCep } from '../components/EnderecoCep';
 import { MaskedInput, MASKS } from '../components/MaskedInput';
 import { unformatCPF, unformatPhone, unformatCEP } from '../utils/formatters';
 import { atualizarResponsavel } from '../services/crudService';
@@ -35,7 +36,7 @@ export function ResponsavelEdit() {
   const carregarResponsavel = async () => {
     if (!id) {
       toast.error('ID do responsável não fornecido');
-      navigate('/visualizacao');
+      navigate('/responsaveis');
       return;
     }
 
@@ -64,7 +65,7 @@ export function ResponsavelEdit() {
         });
       } else {
         toast.error('Responsável não encontrado');
-        navigate('/visualizacao');
+        navigate('/responsaveis');
       }
     } catch (error) {
       console.error('Erro ao carregar responsável:', error);
@@ -235,34 +236,8 @@ export function ResponsavelEdit() {
                   <option value="Outro">Outro</option>
                 </select>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">
-                  CEP
-                </label>
-                <MaskedInput
-                  mask={MASKS.CEP}
-                  value={formData.cep}
-                  onChange={(e) => setFormData({ ...formData, cep: e.target.value })}
-                  placeholder="00000-000"
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                />
-              </div>
             </div>
-
-            <div>
-              <label className="block text-sm font-medium text-neutral-700 mb-2">
-                Endereço
-              </label>
-              <input
-                type="text"
-                value={formData.endereco}
-                onChange={(e) =>
-                  setFormData({ ...formData, endereco: e.target.value })
-                }
-                className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-              />
-            </div>
+            <EnderecoCep value={formData} onChange={endereco => setFormData(atual => ({ ...atual, ...endereco }))} />
 
             {/* Ações */}
             <div className="flex gap-4 pt-4 border-t border-neutral-200">

@@ -1,3 +1,4 @@
+import * as mascaraExibicao from '../utils/formatters';
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -275,21 +276,13 @@ export function GerenciarDespesasAluno() {
             </div>
             <div>
               <h2 className="text-sm font-medium text-gray-500">Aluno</h2>
-              <h3 className="text-xl font-bold text-gray-900">{aluno.nomeCompleto}</h3>
+              <h3 className="text-xl font-bold text-gray-900">{mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}</h3>
             </div>
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">CPF:</span>
-              <span className="font-medium text-gray-900">{aluno.cpf}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Turma:</span>
-              <span className="font-medium text-gray-900">{aluno.turma}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Ano Letivo:</span>
-              <span className="font-medium text-gray-900">{aluno.anoLetivo}</span>
+              <span className="font-medium text-gray-900">{mascaraExibicao.formatCPF(aluno.cpf || '')}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Status:</span>
@@ -310,17 +303,17 @@ export function GerenciarDespesasAluno() {
             </div>
             <div>
               <h2 className="text-sm font-medium text-gray-500">Responsável</h2>
-              <h3 className="text-xl font-bold text-gray-900">{responsavel.nomeCompleto}</h3>
+              <h3 className="text-xl font-bold text-gray-900">{mascaraExibicao.capitalizarPalavrasLongas(responsavel.nomeCompleto || '')}</h3>
             </div>
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">CPF:</span>
-              <span className="font-medium text-gray-900">{responsavel.cpf}</span>
+              <span className="font-medium text-gray-900">{mascaraExibicao.formatCPF(responsavel.cpf || '')}</span>
             </div>
             <div className="flex items-center gap-2">
               <Phone size={14} className="text-gray-400" />
-              <span className="font-medium text-gray-900">{responsavel.telefone}</span>
+              <span className="font-medium text-gray-900">{mascaraExibicao.formatPhone(responsavel.telefone || '')}</span>
             </div>
             <div className="flex items-center gap-2">
               <Mail size={14} className="text-gray-400" />

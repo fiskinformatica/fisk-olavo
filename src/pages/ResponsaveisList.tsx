@@ -1,3 +1,4 @@
+import * as mascaraExibicao from '../utils/formatters';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -8,6 +9,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { definirAtividadeResponsavel } from '../services/crudService';
 import { ModalConfirmacao } from '../components/ModalConfirmacao';
 import { useToast } from '../contexts/ToastContext';
+import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
+import { Eye, Pencil, UserCheck, UserX } from 'lucide-react';
 
 export function ResponsaveisList() {
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
@@ -127,13 +130,13 @@ export function ResponsaveisList() {
                 {filteredResponsaveis.map((responsavel) => (
                   <tr key={responsavel.id} className="hover:bg-stone-50/70">
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <div className="text-sm font-medium text-stone-900">{responsavel.nomeCompleto}</div>
+                      <div className="text-sm font-medium text-stone-900">{mascaraExibicao.capitalizarPalavrasLongas(responsavel.nomeCompleto || '')}</div>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <div className="text-sm text-stone-500">{responsavel.cpf}</div>
+                      <div className="text-sm text-stone-500">{mascaraExibicao.formatCPF(responsavel.cpf || '')}</div>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <div className="text-sm text-stone-500">{responsavel.telefone}</div>
+                      <div className="text-sm text-stone-500">{mascaraExibicao.formatPhone(responsavel.telefone || '')}</div>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <div className="text-sm text-stone-500">{responsavel.email}</div>
@@ -142,26 +145,15 @@ export function ResponsaveisList() {
                       <div className="text-sm text-stone-500">{responsavel.parentesco}</div>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap text-right text-sm font-medium">
-                      <Link
-                        to={`/responsaveis/${responsavel.id}`}
-                        className="text-fisk-600 hover:text-fisk-900 mr-4"
-                      >
-                        Ver
-                      </Link>
-                      <Link
-                        to={`/responsaveis/${responsavel.id}/editar`}
-                        className="text-green-600 hover:text-green-900 mr-4"
-                      >
-                        Editar
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                      <AcaoLink to={`/responsaveis/${responsavel.id}`} icone={<Eye size={14} />}>Ver</AcaoLink>
+                      <AcaoLink to={`/responsaveis/${responsavel.id}/editar`} icone={<Pencil size={14} />}>Editar</AcaoLink>
                       {isAdmin && !responsavel.excluido && (
-                        <button
-                          onClick={() => setSelecionado(responsavel)}
-                          className="text-red-600 hover:text-red-900"
-                        >
+                        <AcaoBotao onClick={() => setSelecionado(responsavel)} variante={responsavel.ativo === false ? 'normal' : 'perigo'} icone={responsavel.ativo === false ? <UserCheck size={14} /> : <UserX size={14} />}>
                           {responsavel.ativo === false ? 'Reativar' : 'Inativar'}
-                        </button>
+                        </AcaoBotao>
                       )}
+                      </div>
                     </td>
                   </tr>
                 ))}

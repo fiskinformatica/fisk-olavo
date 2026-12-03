@@ -29,6 +29,7 @@ export interface Responsavel {
 export interface Aluno {
   id?: string;
   excluido?: boolean;
+  rg?: string;
   nomeCompleto: string;
   cpf: string;
   email: string;
@@ -41,9 +42,9 @@ export interface Aluno {
   atualizadoEm: Date;
 }
 
-export type TipoDespesa = 'adesao' | 'mensalidade' | 'outra';
+export type TipoDespesa = 'adesao' | 'mensalidade' | 'material' | 'outra';
 export type StatusDespesa = 'pendente' | 'pago' | 'atrasado' | 'cancelado';
-export type MetodoPagamento = 'dinheiro' | 'pix' | 'cartao_credito' | 'cartao_debito' | 'boleto' | 'transferencia' | 'outros';
+export type MetodoPagamento = 'dinheiro' | 'pix' | 'cartao_credito' | 'cartao_debito' | 'boleto' | 'transferencia' | 'link' | 'outros';
 
 export interface Despesa {
   id?: string;

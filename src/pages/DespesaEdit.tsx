@@ -22,7 +22,7 @@ export function DespesaEdit() {
   const [formData, setFormData] = useState({
     responsavelId: '',
     alunoId: '',
-    tipo: 'mensalidade' as 'mensalidade' | 'adesao' | 'outra',
+    tipo: 'mensalidade' as 'mensalidade' | 'material' | 'adesao' | 'outra',
     valor: '',
     dataVencimento: '',
     referencia: '',
@@ -37,7 +37,7 @@ export function DespesaEdit() {
   const carregarDados = async () => {
     if (!id) {
       toast.error('ID da despesa não fornecido');
-      navigate('/visualizacao');
+      navigate('/financeiro/despesas');
       return;
     }
 
@@ -50,7 +50,7 @@ export function DespesaEdit() {
 
       if (!docSnap.exists()) {
         toast.error('Despesa não encontrada');
-        navigate('/visualizacao');
+        navigate('/financeiro/despesas');
         return;
       }
 
@@ -220,7 +220,7 @@ export function DespesaEdit() {
                   <option value="">Selecione um aluno</option>
                   {alunos.map((aluno) => (
                     <option key={aluno.id} value={aluno.id}>
-                      {aluno.nomeCompleto} - {aluno.turma}
+                      {aluno.nomeCompleto}
                     </option>
                   ))}
                 </select>
@@ -256,13 +256,14 @@ export function DespesaEdit() {
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      tipo: e.target.value as 'mensalidade' | 'adesao' | 'outra',
+                      tipo: e.target.value as 'mensalidade' | 'material' | 'adesao' | 'outra',
                     })
                   }
                   required
                   className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
                 >
                   <option value="mensalidade">Mensalidade</option>
+                  <option value="material">Material didático</option>
                   <option value="adesao">Adesão</option>
                   <option value="outra">Outra</option>
                 </select>

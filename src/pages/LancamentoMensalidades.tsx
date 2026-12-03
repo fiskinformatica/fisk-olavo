@@ -4,10 +4,11 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { criarMensalidadesLote } from '../services/despesasService';
+import { criarMateriaisLote, criarMensalidadesLote } from '../services/despesasService';
 import { Aluno } from '../types';
 import { AlunoCombobox } from '../components/ui/AlunoCombobox';
 import { Layout } from '../components/Layout';
+import { Dialog } from '../components/ui/Dialog';
 import { ArrowLeft, CalendarDays, Check, ChevronRight, ClipboardList, UserRound } from 'lucide-react';
 
 const MESES = [
@@ -28,24 +29,26 @@ const MESES = [
 // Tipo para mês com ano: "2026-11", "2027-01", etc
 
 
-export default function LancamentoMensalidades() {
+export default function LancamentoMensalidades({ emModal = false, tipoInicial, alunoIdInicial, responsavelIdInicial, onClose, onSaved }: { emModal?: boolean; tipoInicial?: 'mensalidade' | 'material'; alunoIdInicial?: string; responsavelIdInicial?: string; onClose?: () => void; onSaved?: () => void } = {}) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
+  const material = tipoInicial ? tipoInicial === 'material' : searchParams.get('tipo') === 'material';
 
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   // Pegar responsavelId e alunoId da URL (se vier da página de detalhes)
-  const responsavelIdUrl = searchParams.get('responsavelId');
-  const alunoIdUrl = searchParams.get('alunoId');
+  const responsavelIdUrl = responsavelIdInicial || searchParams.get('responsavelId');
+  const alunoIdUrl = alunoIdInicial || searchParams.get('alunoId');
 
   // Form state
   const [alunoSelecionado, setAlunoSelecionado] = useState('');
   const [mesesSelecionados, setMesesSelecionados] = useState<string[]>([]); // Formato: ["2026-11", "2026-12", "2027-01"]
   const [valor, setValor] = useState('100.00');
+  const [tituloMaterial, setTituloMaterial] = useState('Material didático');
   const [diaVencimento, setDiaVencimento] = useState('10');
   const [anoInicial, setAnoInicial] = useState(String(new Date().getFullYear()));
   const [anoFinal, setAnoFinal] = useState(String(new Date().getFullYear()));
@@ -161,6 +164,11 @@ export default function LancamentoMensalidades() {
       return;
     }
 
+    if (material && !tituloMaterial.trim()) {
+      showToast('Informe o título do material', 'error');
+      return;
+    }
+
     if (mesesSelecionados.length === 0) {
       showToast('Selecione pelo menos um mês', 'error');
       return;
@@ -195,10 +203,29 @@ export default function LancamentoMensalidades() {
       // Criar mensalidades uma por uma (já que agora cada mês tem seu ano)
       let sucessos = 0;
       const erros: string[] = [];
+      let operacaoId = '';
+      const chave = `material-pendente:${user.uid}:${aluno.id}`;
+      if (material) {
+        const assinatura = JSON.stringify([aluno.id, aluno.responsavelId, [...mesesSelecionados].sort(), valorNum, diaNum, tituloMaterial.trim()]);
+        const anterior = localStorage.getItem(chave);
+        const operacao = anterior ? JSON.parse(anterior) as { id: string; assinatura: string } : { id: crypto.randomUUID(), assinatura };
+        if (operacao.assinatura !== assinatura) {
+          showToast('Há um lançamento de material pendente. Repita os dados anteriores para confirmar o resultado.', 'error');
+          return;
+        }
+        if (!anterior) localStorage.setItem(chave, JSON.stringify(operacao));
+        operacaoId = operacao.id;
+      }
 
       for (const mesAno of [...mesesSelecionados].sort()) {
         const [ano, mes] = mesAno.split('-');
         
+        if (material) {
+          const resultado = await criarMateriaisLote(aluno.id || '', aluno.responsavelId, [mes], valorNum, diaNum, ano, user.uid, tituloMaterial, operacaoId);
+          if (resultado.sucesso) sucessos += resultado.confirmadas;
+          else erros.push(`${mesAno}: ${resultado.mensagem}`);
+          continue;
+        }
         const resultado = await criarMensalidadesLote(
           aluno.id || '',
           aluno.responsavelId,
@@ -217,11 +244,13 @@ export default function LancamentoMensalidades() {
       }
 
       if (erros.length) {
-        showToast(`${sucessos} mensalidade(s) criada(s). ${erros.join(' ')}`, 'error');
+        showToast(`${sucessos} cobrança(s) confirmada(s). ${erros.join(' ')}`, 'error');
       } else if (sucessos > 0) {
-        showToast(`${sucessos} mensalidade(s) criada(s) com sucesso!`, 'success');
+        if (material) localStorage.removeItem(chave);
+        showToast(`${sucessos} cobrança(s) confirmada(s) com sucesso!`, 'success');
         setMesesSelecionados([]);
-        navigate(`/alunos/${aluno.id}/financeiro`);
+        if (emModal) onSaved?.();
+        else navigate(material ? '/financeiro/materiais' : `/alunos/${aluno.id}/financeiro`);
       } else {
         showToast('Nenhuma mensalidade foi criada', 'error');
       }
@@ -272,22 +301,23 @@ export default function LancamentoMensalidades() {
   const labelClass = 'mb-2 block text-xs font-semibold uppercase tracking-[0.08em] text-stone-500';
 
   if (loading) {
-    return <Layout><div className="mx-auto max-w-5xl animate-pulse space-y-4 py-6"><div className="h-8 w-52 rounded-lg bg-stone-200" /><div className="h-64 rounded-2xl bg-stone-100" /></div></Layout>;
+    const carregando = <div className="mx-auto max-w-5xl animate-pulse space-y-4 py-6"><div className="h-8 w-52 rounded-lg bg-stone-200" /><div className="h-64 rounded-2xl bg-stone-100" /></div>;
+    return emModal ? <Dialog titulo="Novo lançamento" onClose={() => onClose?.()}>{carregando}</Dialog> : <Layout>{carregando}</Layout>;
   }
 
-  return (
-    <Layout>
+  const conteudo = (
       <div className="mx-auto max-w-5xl py-2 text-stone-900" style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" }}>
-        <button type="button" onClick={() => navigate('/financeiro/despesas')} className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-stone-500 transition hover:text-[#a80d27]"><ArrowLeft size={16} aria-hidden="true" /> Voltar para mensalidades</button>
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#c8102e]">Financeiro</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-900">Lançar mensalidades</h1><p className="mt-1 text-sm text-stone-500">Selecione o aluno e os meses que deseja lançar.</p></div>
-        </div>
+        {!emModal && <button type="button" onClick={() => navigate(material ? '/financeiro/materiais' : '/financeiro/mensalidades')} className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-stone-500 transition hover:text-[#a80d27]"><ArrowLeft size={16} aria-hidden="true" /> Voltar</button>}
+        {!emModal && <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#c8102e]">Financeiro</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-900">{material ? 'Lançar material didático' : 'Lançar mensalidades'}</h1><p className="mt-1 text-sm text-stone-500">Selecione o aluno e os meses que deseja lançar.</p></div>
+        </div>}
 
         <form onSubmit={handleSubmit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-4">
             <section className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.03)] sm:p-6">
               <div className="mb-4 flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-[#c8102e]"><UserRound size={18} aria-hidden="true" /></span><div><h2 className="text-sm font-semibold text-stone-900">Aluno</h2><p className="mt-0.5 text-xs text-stone-500">Selecione para quem serão criadas as cobranças.</p></div></div>
               <AlunoCombobox alunos={alunos} value={alunoSelecionado} onChange={setAlunoSelecionado} disabled={submitting} />
+              {material && <div className="mt-5"><label htmlFor="titulo-material" className={labelClass}>Título do material</label><input id="titulo-material" value={tituloMaterial} onChange={e => setTituloMaterial(e.target.value)} maxLength={120} required className={inputClass} placeholder="Ex.: Livro de inglês" /></div>}
             </section>
 
             <section className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.03)] sm:p-6">
@@ -310,7 +340,7 @@ export default function LancamentoMensalidades() {
           <aside className="rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.03)] lg:sticky lg:top-6">
             <div className="flex items-center gap-3 border-b border-stone-100 p-5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-stone-100 text-stone-500"><ClipboardList size={18} aria-hidden="true" /></span><div><h2 className="text-sm font-semibold text-stone-900">Resumo do lançamento</h2><p className="mt-0.5 text-xs text-stone-500">Confira antes de continuar.</p></div></div>
             <div className="p-5"><p className={labelClass}>Aluno</p><p className={`text-sm ${aluno ? 'font-medium text-stone-800' : 'text-stone-400'}`}>{aluno?.nomeCompleto || 'Nenhum aluno selecionado'}</p>
-              <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-4 text-sm"><span className="text-stone-500">Mensalidades</span><span className="font-semibold tabular-nums text-stone-800">{preview.length}</span></div>
+              <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-4 text-sm"><span className="text-stone-500">{material ? 'Cobranças de material' : 'Mensalidades'}</span><span className="font-semibold tabular-nums text-stone-800">{preview.length}</span></div>
               {preview.length > 0 && <div className="mt-3 max-h-48 divide-y divide-stone-100 overflow-y-auto">{preview.map(item => <div key={item.referencia} className="flex items-center justify-between gap-2 py-2 text-xs"><div><span className="font-medium text-stone-700">{item.mes}/{item.ano}</span><span className="mt-0.5 block text-stone-400">Vencimento {item.vencimento}</span></div><span className="shrink-0 font-medium tabular-nums text-stone-700">{valorFormatado(item.valor)}</span></div>)}</div>}
               <div className="mt-4 flex items-center justify-between rounded-xl bg-stone-50 px-3.5 py-3"><span className="text-xs font-medium text-stone-500">Valor total</span><span className="text-base font-semibold tabular-nums text-stone-900">{valorFormatado(preview.reduce((sum, item) => sum + item.valor, 0))}</span></div>
               <button type="submit" disabled={submitting || mesesSelecionados.length === 0 || !alunoSelecionado || Number(anoInicial) > Number(anoFinal)} className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#c8102e] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#a80d27] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c8102e] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40">{submitting ? 'Lançando...' : 'Confirmar lançamento'}<ChevronRight size={16} aria-hidden="true" /></button>
@@ -318,6 +348,6 @@ export default function LancamentoMensalidades() {
           </aside>
         </form>
       </div>
-    </Layout>
   );
+  return emModal ? <Dialog titulo={material ? 'Lançar material didático' : 'Lançar mensalidades'} onClose={() => onClose?.()} busy={submitting} largura="max-w-5xl">{conteudo}</Dialog> : <Layout>{conteudo}</Layout>;
 }

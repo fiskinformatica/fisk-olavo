@@ -1,7 +1,7 @@
 /**
  * Formata CPF: 000.000.000-00
  */
-export function formatCPF(cpf: string): string {
+export function formatCPF(cpf: string = ''): string {
   const cleaned = cpf.replace(/\D/g, '');
   if (cleaned.length !== 11) return cpf;
   return cleaned.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
@@ -28,7 +28,7 @@ export function cpfValido(valor: string): boolean {
 /**
  * Formata telefone: (00) 00000-0000 ou (00) 0000-0000
  */
-export function formatPhone(phone: string): string {
+export function formatPhone(phone: string = ''): string {
   const cleaned = phone.replace(/\D/g, '');
   
   if (cleaned.length === 11) {
@@ -52,10 +52,23 @@ export function unformatPhone(phone: string): string {
 /**
  * Formata CEP: 00000-000
  */
-export function formatCEP(cep: string): string {
+export function formatCEP(cep: string = ''): string {
   const cleaned = cep.replace(/\D/g, '');
   if (cleaned.length !== 8) return cep;
   return cleaned.replace(/(\d{5})(\d{3})/, '$1-$2');
+}
+
+/** Capitaliza palavras com mais de quatro letras, preservando as menores. */
+export function capitalizarPalavrasLongas(texto: string): string {
+  return texto.replace(/\p{L}+/gu, palavra => Array.from(palavra).length > 4 ? palavra.charAt(0).toLocaleUpperCase('pt-BR') + palavra.slice(1).toLocaleLowerCase('pt-BR') : palavra);
+}
+
+/** Formato de RG de nove dígitos; documentos de outros formatos são preservados. */
+export function formatRG(rg: string = ''): string {
+  if (!/^[\d.\-\s]+$/.test(rg)) return rg;
+  const limpo = rg.replace(/\D/g, '');
+  if (limpo.length > 9) return rg;
+  return limpo.slice(0, 2) + (limpo.length > 2 ? `.${limpo.slice(2, 5)}` : '') + (limpo.length > 5 ? `.${limpo.slice(5, 8)}` : '') + (limpo.length > 8 ? `-${limpo.slice(8)}` : '');
 }
 
 /**

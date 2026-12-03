@@ -243,6 +243,7 @@ export function PagamentoDespesa() {
                   <option value="cartao_debito">Cartão de Débito</option>
                   <option value="boleto">Boleto</option>
                   <option value="transferencia">Transferência</option>
+                  <option value="link">Link</option>
                   <option value="outros">Outros</option>
                 </select>
               </div>

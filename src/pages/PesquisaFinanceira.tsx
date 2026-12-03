@@ -13,7 +13,6 @@ interface LinhaFinanceira {
   alunoId: string;
   alunoNome: string;
   alunoCPF: string;
-  alunoTurma: string;
   alunoAnoLetivo: string;
   alunoStatus: string;
   responsavelId: string;
@@ -76,7 +75,6 @@ export function PesquisaFinanceira() {
       const filtradas = linhas.filter(linha =>
         linha.alunoNome.toLowerCase().includes(termo) ||
         linha.alunoCPF.includes(termo) ||
-        linha.alunoTurma.toLowerCase().includes(termo) ||
         linha.responsavelNome.toLowerCase().includes(termo) ||
         linha.responsavelCPF.includes(termo) ||
         linha.responsavelTelefone.includes(termo)
@@ -154,8 +152,7 @@ export function PesquisaFinanceira() {
           alunoId: aluno.id!,
           alunoNome: aluno.nomeCompleto,
           alunoCPF: aluno.cpf,
-          alunoTurma: aluno.turma,
-          alunoAnoLetivo: aluno.anoLetivo,
+          alunoAnoLetivo: aluno.anoLetivo || String(new Date().getFullYear()),
           alunoStatus: aluno.status,
           responsavelId: responsavel?.id || '',
           responsavelNome: responsavel?.nomeCompleto || 'Não informado',
@@ -365,7 +362,7 @@ export function PesquisaFinanceira() {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
             <input
               type="text"
-              placeholder="Buscar por nome do aluno, responsável, CPF, turma ou telefone..."
+              placeholder="Buscar por nome do aluno, responsável, CPF ou telefone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
@@ -401,11 +398,6 @@ export function PesquisaFinanceira() {
                         <div className="text-xs text-gray-500">{formatCPF(linha.alunoCPF)}</div>
                       </div>
                     </div>
-                  </div>
-
-                  {/* Turma */}
-                  <div className="col-span-1">
-                    <div className="text-sm text-gray-900">{linha.alunoTurma}</div>
                   </div>
 
                   {/* Responsável */}
@@ -484,14 +476,6 @@ export function PesquisaFinanceira() {
                         <div className="flex justify-between">
                           <span className="text-gray-600">CPF:</span>
                           <span className="font-medium">{formatCPF(linha.alunoCPF)}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Turma:</span>
-                          <span className="font-medium">{linha.alunoTurma}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Ano Letivo:</span>
-                          <span className="font-medium">{linha.alunoAnoLetivo}</span>
                         </div>
                       </div>
                     </div>

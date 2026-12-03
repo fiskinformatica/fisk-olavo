@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import { EnderecoCep } from '../components/EnderecoCep';
 import { collection, addDoc, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Responsavel } from '../types';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
-import TurmaSelector from '../components/TurmaSelector';
 import { MaskedInput, MASKS } from '../components/MaskedInput';
-import { unformatCPF, unformatPhone, unformatCEP } from '../utils/formatters';
+import { capitalizarPalavrasLongas, formatCPF, unformatCPF, unformatPhone, unformatCEP } from '../utils/formatters';
 import { criarMensalidadesLote } from '../services/despesasService';
+import { dataCivilParaDate } from '../utils/dataCivil';
+import { DataNascimento } from '../components/DataNascimento';
 
 type Step = 'responsavel' | 'aluno' | 'despesa';
 
@@ -60,7 +62,6 @@ export function GestaoIntegrada() {
     cpf: '',
     email: '',
     dataNascimento: '',
-    turma: '',
     anoLetivo: new Date().getFullYear().toString(),
   });
 
@@ -98,12 +99,12 @@ export function GestaoIntegrada() {
     try {
       if (criarNovoResponsavel) {
         const docRef = await addDoc(collection(db, 'responsaveis'), {
-          nomeCompleto: responsavelData.nomeCompleto,
+          nomeCompleto: capitalizarPalavrasLongas(responsavelData.nomeCompleto.trim()),
           cpf: unformatCPF(responsavelData.cpf),
           telefone: unformatPhone(responsavelData.telefone),
           email: responsavelData.email,
           parentesco: responsavelData.parentesco,
-          endereco: responsavelData.endereco,
+          endereco: capitalizarPalavrasLongas(responsavelData.endereco.trim()),
           cep: unformatCEP(responsavelData.cep),
           criadoEm: Timestamp.now(),
           atualizadoEm: Timestamp.now(),
@@ -128,13 +129,12 @@ export function GestaoIntegrada() {
 
     try {
       const docRef = await addDoc(collection(db, 'alunos'), {
-        nomeCompleto: alunoData.nomeCompleto,
+        nomeCompleto: capitalizarPalavrasLongas(alunoData.nomeCompleto.trim()),
         cpf: unformatCPF(alunoData.cpf),
         email: alunoData.email,
-        dataNascimento: Timestamp.fromDate(new Date(alunoData.dataNascimento)),
+        dataNascimento: Timestamp.fromDate(dataCivilParaDate(alunoData.dataNascimento)),
         status: 'ativo',
         responsavelId: responsavelIdSalvo,
-        turma: alunoData.turma,
         anoLetivo: alunoData.anoLetivo,
         criadoEm: Timestamp.now(),
         atualizadoEm: Timestamp.now(),
@@ -411,27 +411,7 @@ export function GestaoIntegrada() {
                         <option value="Outro">Outro</option>
                       </select>
                     </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700">CEP</label>
-                      <MaskedInput
-                        mask={MASKS.CEP}
-                        value={responsavelData.cep}
-                        onChange={(e) => setResponsavelData({ ...responsavelData, cep: e.target.value })}
-                        placeholder="00000-000"
-                        className="mt-1 block w-full px-3 py-2 border border-neutral-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                      />
-                    </div>
-
-                    <div className="md:col-span-2">
-                      <label className="block text-sm font-medium text-neutral-700">Endereço</label>
-                      <input
-                        type="text"
-                        value={responsavelData.endereco}
-                        onChange={(e) => setResponsavelData({ ...responsavelData, endereco: e.target.value })}
-                        className="mt-1 block w-full px-3 py-2 border border-neutral-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                      />
-                    </div>
+                    <div className="md:col-span-2"><EnderecoCep value={responsavelData} onChange={endereco => setResponsavelData(atual => ({ ...atual, ...endereco }))} /></div>
                   </div>
                 ) : (
                   <div>
@@ -447,7 +427,7 @@ export function GestaoIntegrada() {
                       <option value="">Escolha um responsável...</option>
                       {responsaveis.map((resp) => (
                         <option key={resp.id} value={resp.id}>
-                          {resp.nomeCompleto} - {resp.cpf}
+                          {capitalizarPalavrasLongas(resp.nomeCompleto)} - {formatCPF(resp.cpf || '')}
                         </option>
                       ))}
                     </select>
@@ -509,34 +489,7 @@ export function GestaoIntegrada() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-neutral-700">Data de Nascimento *</label>
-                    <input
-                      type="date"
-                      value={alunoData.dataNascimento}
-                      onChange={(e) => setAlunoData({ ...alunoData, dataNascimento: e.target.value })}
-                      required
-                      className="mt-1 block w-full px-3 py-2 border border-neutral-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700">Ano Letivo *</label>
-                    <input
-                      type="text"
-                      value={alunoData.anoLetivo}
-                      onChange={(e) => setAlunoData({ ...alunoData, anoLetivo: e.target.value })}
-                      required
-                      className="mt-1 block w-full px-3 py-2 border border-neutral-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700">Turma *</label>
-                    <TurmaSelector
-                      value={alunoData.turma}
-                      onChange={(turma) => setAlunoData({ ...alunoData, turma })}
-                      required
-                    />
+                    <DataNascimento value={alunoData.dataNascimento} onChange={dataNascimento => setAlunoData(atual => ({ ...atual, dataNascimento }))} required />
                   </div>
                 </div>
 
