@@ -1,0 +1,36 @@
+# Dependências e arquivos gerados
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.vite/
+*.tsbuildinfo
+tests/.emulator-build.mjs
+
+# Variáveis locais e credenciais
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*serviceAccount*.json
+*service-account*.json
+
+# Firebase e logs locais
+.firebase/
+*-debug.log
+*.log
+logs/
+
+# Arquivos temporários de editores e do sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
