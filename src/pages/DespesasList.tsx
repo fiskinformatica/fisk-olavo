@@ -9,6 +9,7 @@ import { excluirDespesa } from '../services/pagamentosService';
 import { inconsistenciaFinanceira, situacaoFinanceira, vencida } from '../utils/financeiro';
 import { capitalizarPalavrasLongas } from '../utils/formatters';
 import { ModalPagamento } from '../components/ModalPagamento';
+import { ModalCancelamento } from '../components/ModalCancelamento';
 import { ChevronDown, Download, Eye, Plus, Search, SlidersHorizontal, ReceiptText, CircleDollarSign, XCircle } from 'lucide-react';
 import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
 
@@ -18,11 +19,14 @@ export function DespesasList() {
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
   const [pagamento, setPagamento] = useState<(Despesa & { aluno?: Aluno; responsavel?: Responsavel }) | null>(null);
+  const [despesaParaCancelar, setDespesaParaCancelar] = useState<Despesa | null>(null);
   const [filtroStatus, setFiltroStatus] = useState<string>('todos');
   const [filtroAnoLetivo, setFiltroAnoLetivo] = useState<string>(String(new Date().getFullYear()));
   const [filtroReferencia, setFiltroReferencia] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [categoria, setCategoria] = useState(parametros.get('categoria') === 'material' ? 'material' : '');
+  const [modoFiltroData, setModoFiltroData] = useState<'mes' | 'intervalo'>('mes');
+  const [filtroMes, setFiltroMes] = useState<string>('');
   const [vencimentoInicio, setVencimentoInicio] = useState('');
   const [vencimentoFim, setVencimentoFim] = useState('');
   const [agruparPor, setAgruparPor] = useState<'nenhum' | 'aluno' | 'mes' | 'responsavel'>('nenhum');
@@ -64,28 +68,21 @@ export function DespesasList() {
     loadDespesas();
   }, [filtroAnoLetivo]);
 
-  const handleDelete = async (id: string) => {
-    if (!isAdmin) {
-      alert('Apenas administradores podem excluir despesas');
-      return;
-    }
+  const handleDelete = async (motivo: string) => {
+    if (!despesaParaCancelar || !usuario) return;
 
-    const motivo = prompt('Informe o motivo do cancelamento:');
-    if (!motivo?.trim() || !confirm('Confirmar o cancelamento desta cobrança?')) {
-      return;
-    }
-
-    const resultado = await excluirDespesa(id, usuario!.uid, motivo);
+    const resultado = await excluirDespesa(despesaParaCancelar.id!, usuario.uid, motivo);
     if (resultado.sucesso) {
       await loadDespesas();
       alert(resultado.mensagem);
+      setDespesaParaCancelar(null);
     } else {
       alert(resultado.mensagem);
     }
   };
 
   const situacao = situacaoFinanceira;
-  const exibirResultados = Boolean(searchTerm.trim() || filtroReferencia.trim() || filtroStatus !== 'todos' || filtroAnoLetivo !== String(new Date().getFullYear()) || categoria || vencimentoInicio || vencimentoFim || agruparPor !== 'nenhum');
+  const exibirResultados = Boolean(searchTerm.trim() || filtroReferencia.trim() || filtroStatus !== 'todos' || filtroAnoLetivo !== String(new Date().getFullYear()) || categoria || filtroMes || vencimentoInicio || vencimentoFim || agruparPor !== 'nenhum');
   const filteredDespesas = despesas.filter(d => {
     const matchStatus = filtroStatus === 'todos' || situacao(d) === filtroStatus;
     const busca = searchTerm.trim().toLowerCase();
@@ -94,7 +91,16 @@ export function DespesasList() {
       d.responsavel?.nomeCompleto.toLowerCase().includes(busca);
     const matchReferencia = !filtroReferencia.trim() || (d.referencia || '').includes(filtroReferencia.trim());
     const data = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d.dataVencimento);
-    return matchStatus && matchSearch && matchReferencia && (!categoria || d.tipo === categoria) && (!vencimentoInicio || data >= vencimentoInicio) && (!vencimentoFim || data <= vencimentoFim);
+    
+    // Filtro de data por mês ou intervalo
+    let matchData = true;
+    if (modoFiltroData === 'mes' && filtroMes) {
+      matchData = d.referencia === filtroMes;
+    } else if (modoFiltroData === 'intervalo') {
+      matchData = (!vencimentoInicio || data >= vencimentoInicio) && (!vencimentoFim || data <= vencimentoFim);
+    }
+    
+    return matchStatus && matchSearch && matchReferencia && (!categoria || d.tipo === categoria) && matchData;
   });
 
   // Calcular totalizadores
@@ -209,7 +215,6 @@ export function DespesasList() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={exportarCsv} className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50"><Download size={16} /> Exportar CSV</button>
-            <Link to="/financeiro/lancamento-mensalidades?tipo=material" className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50"><Plus size={17} /> Lançar material</Link>
             <Link to="/financeiro/lancamento-mensalidades" className="inline-flex h-11 items-center gap-2 rounded-xl bg-fisk-600 px-4 text-sm font-medium text-white hover:bg-fisk-700"><Plus size={17} /> Lançar mensalidades</Link>
           </div>
         </div>
@@ -252,8 +257,42 @@ export function DespesasList() {
             </summary>
             <div className="grid grid-cols-1 gap-4 px-4 pb-5 sm:grid-cols-2 lg:grid-cols-4 lg:px-5">
               <label className={rotulo}>Categoria<select className={`${campo} mt-1.5`} value={categoria} onChange={e => setCategoria(e.target.value)}><option value="">Todas</option><option value="mensalidade">Mensalidade</option><option value="material">Material didático</option><option value="adesao">Adesão</option><option value="outra">Outra</option></select></label>
-              <label className={rotulo}>Vencimento inicial<input type="date" className={`${campo} mt-1.5`} value={vencimentoInicio} onChange={e => setVencimentoInicio(e.target.value)} /></label>
-              <label className={rotulo}>Vencimento final<input type="date" className={`${campo} mt-1.5`} value={vencimentoFim} onChange={e => setVencimentoFim(e.target.value)} /></label>
+              
+              <div className="sm:col-span-2 lg:col-span-3">
+                <label className={rotulo}>Filtro de vencimento</label>
+                <div className="mt-1.5 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setModoFiltroData('mes'); setVencimentoInicio(''); setVencimentoFim(''); }}
+                    className={`flex-1 rounded-lg px-3 py-2 text-xs font-medium transition ${modoFiltroData === 'mes' ? 'bg-fisk-600 text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}
+                  >
+                    Por mês
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setModoFiltroData('intervalo'); setFiltroMes(''); }}
+                    className={`flex-1 rounded-lg px-3 py-2 text-xs font-medium transition ${modoFiltroData === 'intervalo' ? 'bg-fisk-600 text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}
+                  >
+                    Por intervalo
+                  </button>
+                </div>
+                
+                {modoFiltroData === 'mes' ? (
+                  <select className={`${campo} mt-2`} value={filtroMes} onChange={e => setFiltroMes(e.target.value)}>
+                    <option value="">Todos os meses</option>
+                    {Array.from({ length: 12 }, (_, i) => {
+                      const mes = String(i + 1).padStart(2, '0');
+                      const ano = filtroAnoLetivo;
+                      return <option key={mes} value={`${ano}-${mes}`}>{['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][i]}/{ano}</option>;
+                    })}
+                  </select>
+                ) : (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <input type="date" placeholder="Data inicial" className={campo} value={vencimentoInicio} onChange={e => setVencimentoInicio(e.target.value)} />
+                    <input type="date" placeholder="Data final" className={campo} value={vencimentoFim} onChange={e => setVencimentoFim(e.target.value)} />
+                  </div>
+                )}
+              </div>
             </div>
           </details>
         </section>
@@ -302,7 +341,7 @@ export function DespesasList() {
                           <td className="whitespace-nowrap px-4 py-4 text-neutral-600">{despesa.dataVencimento.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</td>
                           <td className="whitespace-nowrap px-4 py-4"><span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${getStatusColor(situacao(despesa))}`}>{inconsistenciaFinanceira(despesa) ? 'Revisão necessária' : getStatusLabel(situacao(despesa))}{situacao(despesa) === 'parcial' && vencida(despesa) ? ' · vencido' : ''}</span></td>
                           <td className="whitespace-nowrap px-4 py-4 text-neutral-500">{despesa.dataPagamento?.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) || '—'}</td>
-                          <td className="whitespace-nowrap px-5 py-4 text-right text-xs font-medium"><div className="flex items-center justify-end gap-2"><AcaoLink to={`/financeiro/despesas/${despesa.id}`} icone={<Eye size={14} />}>Ver</AcaoLink>{!inconsistenciaFinanceira(despesa) && situacao(despesa) !== 'pago' && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => setPagamento(despesa)} variante="destaque" icone={<CircleDollarSign size={14} />}>Receber</AcaoBotao>}{isAdmin && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => handleDelete(despesa.id!)} variante="perigo" icone={<XCircle size={14} />}>Cancelar</AcaoBotao>}</div></td>
+                          <td className="whitespace-nowrap px-5 py-4 text-right text-xs font-medium"><div className="flex items-center justify-end gap-2"><AcaoLink to={`/financeiro/despesas/${despesa.id}`} icone={<Eye size={14} />}>Ver</AcaoLink>{!inconsistenciaFinanceira(despesa) && situacao(despesa) !== 'pago' && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => setPagamento(despesa)} variante="destaque" icone={<CircleDollarSign size={14} />}>Receber</AcaoBotao>}{isAdmin && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => setDespesaParaCancelar(despesa)} variante="perigo" icone={<XCircle size={14} />}>Cancelar</AcaoBotao>}</div></td>
                         </tr>)}
                       </tbody>
                     </table>
@@ -314,6 +353,14 @@ export function DespesasList() {
         </section>}
       </div>
       {pagamento && usuario && <ModalPagamento despesa={pagamento} aluno={pagamento.aluno?.nomeCompleto || 'Aluno'} responsavel={pagamento.responsavel?.nomeCompleto || 'Responsável'} usuarioId={usuario.uid} onClose={() => setPagamento(null)} onSaved={() => { setPagamento(null); void loadDespesas(); }} />}
+      {despesaParaCancelar && (
+        <ModalCancelamento
+          titulo="Cancelar cobrança"
+          descricao="O cancelamento será registrado permanentemente no histórico. Esta ação não pode ser desfeita."
+          onConfirmar={handleDelete}
+          onCancelar={() => setDespesaParaCancelar(null)}
+        />
+      )}
     </Layout>
   );
 }

@@ -67,12 +67,13 @@ export function ResponsaveisList() {
       <div className="mb-6">
         <div className="flex justify-between items-center">
           <div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-fisk-700">Cadastro</p>
             <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Responsáveis</h1>
             <p className="text-sm text-stone-500 mt-1">Gerenciar responsáveis cadastrados</p>
           </div>
           <Link
             to="/responsaveis/novo"
-            className="inline-flex min-h-10 items-center rounded-xl bg-fisk-600 px-4 py-2 text-sm font-medium text-white hover:bg-fisk-700"
+            className="inline-flex h-11 items-center rounded-xl bg-fisk-600 px-4 text-sm font-medium text-white hover:bg-fisk-700"
           >
             Novo Responsável
           </Link>

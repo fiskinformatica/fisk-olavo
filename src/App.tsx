@@ -12,6 +12,7 @@ import { ResponsaveisList } from './pages/ResponsaveisList';
 import { AlunoForm } from './pages/AlunoForm';
 import { ResponsavelForm } from './pages/ResponsavelForm';
 import { DespesasList } from './pages/DespesasList';
+import { MateriaisList } from './pages/MateriaisList';
 import { DashboardFinanceiro } from './pages/DashboardFinanceiro';
 import { DespesaDetail } from './pages/DespesaDetail';
 import { DespesaEdit } from './pages/DespesaEdit';
@@ -134,6 +135,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <DespesasList />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
+            path="/financeiro/materiais"
+            element={
+              <ProtectedRoute>
+                <MateriaisList />
               </ProtectedRoute>
             }
           />

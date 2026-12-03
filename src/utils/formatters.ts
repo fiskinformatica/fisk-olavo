@@ -58,9 +58,35 @@ export function formatCEP(cep: string = ''): string {
   return cleaned.replace(/(\d{5})(\d{3})/, '$1-$2');
 }
 
-/** Capitaliza palavras com mais de quatro letras, preservando as menores. */
+/** 
+ * Capitaliza palavras longas de forma formal.
+ * Preserva preposições e artigos em minúsculas.
+ * Ex: "MATEUS DA SILVEIRA LIMA" -> "Mateus da Silveira Lima"
+ * Ex: "RUA PADRE AQUILES SILVESTRE" -> "Rua Padre Aquiles Silvestre"
+ */
 export function capitalizarPalavrasLongas(texto: string): string {
-  return texto.replace(/\p{L}+/gu, palavra => Array.from(palavra).length > 4 ? palavra.charAt(0).toLocaleUpperCase('pt-BR') + palavra.slice(1).toLocaleLowerCase('pt-BR') : palavra);
+  if (!texto) return texto;
+  
+  const preposicoes = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'o', 'a', 'os', 'as']);
+  
+  return texto
+    .toLowerCase()
+    .split(/\s+/)
+    .map((palavra, index) => {
+      // Primeira palavra sempre maiúscula
+      if (index === 0) {
+        return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+      }
+      
+      // Preposições e artigos em minúscula
+      if (preposicoes.has(palavra)) {
+        return palavra;
+      }
+      
+      // Demais palavras: primeira letra maiúscula
+      return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+    })
+    .join(' ');
 }
 
 /** Formato de RG de nove dígitos; documentos de outros formatos são preservados. */

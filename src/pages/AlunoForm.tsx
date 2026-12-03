@@ -117,20 +117,25 @@ export function AlunoForm() {
     });
   };
 
+  const campo = 'w-full rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 outline-none transition focus:border-fisk-600 focus:bg-white focus:ring-4 focus:ring-fisk-600/10';
+  const rotulo = 'block text-sm font-medium text-stone-700 mb-1.5';
+
   return (
     <Layout>
-      <div className="mb-12">
-        <h1 className="text-2xl font-normal text-gray-900">
-          {id ? 'Editar Aluno' : 'Novo Aluno'}
-        </h1>
-      </div>
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fisk-600">Alunos</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-900">
+            {id ? 'Editar aluno' : 'Novo aluno'}
+          </h1>
+          <p className="mt-1 text-sm text-stone-500">Preencha os dados cadastrais do aluno.</p>
+        </div>
 
-      <div className="max-w-3xl">
-        <form onSubmit={handleSubmit} className="space-y-8">
-          <div className="space-y-6">
+        <form onSubmit={handleSubmit} className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+          <div className="space-y-5">
             <div>
-              <label htmlFor="nomeCompleto" className="block text-sm text-gray-600 mb-2">
-                Nome Completo
+              <label htmlFor="nomeCompleto" className={rotulo}>
+                Nome Completo *
               </label>
               <input
                 type="text"
@@ -139,14 +144,14 @@ export function AlunoForm() {
                 value={formData.nomeCompleto}
                 onChange={handleChange}
                 required
-                className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                className={campo}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="cpf" className="block text-sm text-gray-600 mb-2">
-                  CPF
+                <label htmlFor="cpf" className={rotulo}>
+                  CPF *
                 </label>
                 <MaskedInput
                   name="cpf"
@@ -154,19 +159,19 @@ export function AlunoForm() {
                   value={formData.cpf}
                   onChange={handleChange}
                   placeholder="000.000.000-00"
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                  className={campo}
                   required
                 />
               </div>
 
               <div>
-                <label htmlFor="rg" className="block text-sm text-gray-600 mb-2">RG</label>
-                <input id="rg" name="rg" value={formData.rg} onChange={e => setFormData(atual => ({ ...atual, rg: formatRG(e.target.value.toUpperCase()) }))} className="block w-full px-3 py-2 border border-gray-200 rounded-xl" />
+                <label htmlFor="rg" className={rotulo}>RG</label>
+                <input id="rg" name="rg" value={formData.rg} onChange={e => setFormData(atual => ({ ...atual, rg: formatRG(e.target.value.toUpperCase()) }))} className={campo} />
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm text-gray-600 mb-2">
-                  E-mail
+                <label htmlFor="email" className={rotulo}>
+                  E-mail *
                 </label>
                 <input
                   type="email"
@@ -175,22 +180,13 @@ export function AlunoForm() {
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                  className={campo}
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-6">
-              <div>
-                <DataNascimento value={formData.dataNascimento} onChange={dataNascimento => setFormData(atual => ({ ...atual, dataNascimento }))} required />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-6">
 
               <div>
-                <label htmlFor="status" className="block text-sm text-gray-600 mb-2">
-                  Status
+                <label htmlFor="status" className={rotulo}>
+                  Situação *
                 </label>
                 <select
                   id="status"
@@ -198,7 +194,7 @@ export function AlunoForm() {
                   value={formData.status}
                   onChange={handleChange}
                   required
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                  className={campo}
                 >
                   <option value="ativo">Ativo</option>
                   <option value="inativo">Inativo</option>
@@ -206,9 +202,11 @@ export function AlunoForm() {
               </div>
             </div>
 
+            <DataNascimento value={formData.dataNascimento} onChange={dataNascimento => setFormData(atual => ({ ...atual, dataNascimento }))} required />
+
             <div>
-              <label htmlFor="responsavelId" className="block text-sm text-gray-600 mb-2">
-                Responsável
+              <label htmlFor="responsavelId" className={rotulo}>
+                Responsável *
               </label>
               <select
                 id="responsavelId"
@@ -216,7 +214,7 @@ export function AlunoForm() {
                 value={formData.responsavelId}
                 onChange={handleChange}
                 required
-                className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                className={campo}
               >
                 <option value="">Selecione um responsável...</option>
                 {responsaveis.map((resp) => (
@@ -228,20 +226,20 @@ export function AlunoForm() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-4 pt-6">
+          <div className="mt-6 flex justify-end gap-3 border-t border-stone-200 pt-5">
             <button
               type="button"
               onClick={() => navigate('/alunos')}
-              className="px-6 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+              className="rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2 text-sm bg-gray-900 text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="rounded-xl bg-fisk-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-fisk-700 disabled:opacity-50"
             >
-              {loading ? 'Salvando...' : 'Salvar'}
+              {loading ? 'Salvando...' : 'Salvar aluno'}
             </button>
           </div>
         </form>

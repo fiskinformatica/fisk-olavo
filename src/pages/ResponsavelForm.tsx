@@ -107,20 +107,25 @@ export function ResponsavelForm() {
     });
   };
 
+  const campo = 'w-full rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 outline-none transition focus:border-fisk-600 focus:bg-white focus:ring-4 focus:ring-fisk-600/10';
+  const rotulo = 'block text-sm font-medium text-stone-700 mb-1.5';
+
   return (
     <Layout>
-      <div className="mb-12">
-        <h1 className="text-2xl font-normal text-gray-900">
-          {id ? 'Editar Responsável' : 'Novo Responsável'}
-        </h1>
-      </div>
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fisk-600">Responsáveis</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-900">
+            {id ? 'Editar responsável' : 'Novo responsável'}
+          </h1>
+          <p className="mt-1 text-sm text-stone-500">Preencha os dados cadastrais do responsável financeiro.</p>
+        </div>
 
-      <div className="max-w-3xl">
-        <form onSubmit={handleSubmit} className="space-y-8">
-          <div className="space-y-6">
+        <form onSubmit={handleSubmit} className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+          <div className="space-y-5">
             <div>
-              <label htmlFor="nomeCompleto" className="block text-sm text-gray-600 mb-2">
-                Nome Completo
+              <label htmlFor="nomeCompleto" className={rotulo}>
+                Nome Completo *
               </label>
               <input
                 type="text"
@@ -129,13 +134,13 @@ export function ResponsavelForm() {
                 value={formData.nomeCompleto}
                 onChange={handleChange}
                 required
-                className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                className={campo}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="cpf" className="block text-sm text-gray-600 mb-2">
+                <label htmlFor="cpf" className={rotulo}>
                   CPF
                 </label>
                 <MaskedInput
@@ -144,12 +149,12 @@ export function ResponsavelForm() {
                   value={formData.cpf}
                   onChange={handleChange}
                   placeholder="000.000.000-00"
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                  className={campo}
                 />
               </div>
 
               <div>
-                <label htmlFor="telefone" className="block text-sm text-gray-600 mb-2">
+                <label htmlFor="telefone" className={rotulo}>
                   Telefone
                 </label>
                 <MaskedInput
@@ -158,14 +163,12 @@ export function ResponsavelForm() {
                   value={formData.telefone}
                   onChange={handleChange}
                   placeholder="(00) 00000-0000"
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                  className={campo}
                 />
               </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-6">
               <div>
-                <label htmlFor="email" className="block text-sm text-gray-600 mb-2">
+                <label htmlFor="email" className={rotulo}>
                   E-mail
                 </label>
                 <input
@@ -174,12 +177,12 @@ export function ResponsavelForm() {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                  className={campo}
                 />
               </div>
 
               <div>
-                <label htmlFor="parentesco" className="block text-sm text-gray-600 mb-2">
+                <label htmlFor="parentesco" className={rotulo}>
                   Parentesco
                 </label>
                 <select
@@ -187,7 +190,7 @@ export function ResponsavelForm() {
                   name="parentesco"
                   value={formData.parentesco}
                   onChange={handleChange}
-                  className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
+                  className={campo}
                 >
                   <option value="">Selecione...</option>
                   <option value="Pai">Pai</option>
@@ -200,24 +203,26 @@ export function ResponsavelForm() {
                 </select>
               </div>
             </div>
+
             <EnderecoCep value={formData} onChange={endereco => setFormData(atual => ({ ...atual, ...endereco }))} />
           </div>
 
-          <div className="flex justify-end gap-4 pt-6">
-            {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
+          {erro && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
+
+          <div className="mt-6 flex justify-end gap-3 border-t border-stone-200 pt-5">
             <button
               type="button"
               onClick={() => navigate('/responsaveis')}
-              className="px-6 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+              className="rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2 text-sm bg-gray-900 text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="rounded-xl bg-fisk-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-fisk-700 disabled:opacity-50"
             >
-              {loading ? 'Salvando...' : 'Salvar'}
+              {loading ? 'Salvando...' : 'Salvar responsável'}
             </button>
           </div>
         </form>

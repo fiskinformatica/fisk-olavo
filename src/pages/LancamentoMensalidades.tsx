@@ -9,7 +9,7 @@ import { Aluno } from '../types';
 import { AlunoCombobox } from '../components/ui/AlunoCombobox';
 import { Layout } from '../components/Layout';
 import { Dialog } from '../components/ui/Dialog';
-import { ArrowLeft, CalendarDays, Check, ChevronRight, ClipboardList, UserRound } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ChevronRight, ClipboardList, UserRound, Package, Receipt } from 'lucide-react';
 
 const MESES = [
   { num: '01', nome: 'Janeiro' },
@@ -39,6 +39,8 @@ export default function LancamentoMensalidades({ emModal = false, tipoInicial, a
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [mostrarAtalho, setMostrarAtalho] = useState(false);
+  const [ultimoAlunoId, setUltimoAlunoId] = useState('');
 
   // Pegar responsavelId e alunoId da URL (se vier da página de detalhes)
   const responsavelIdUrl = responsavelIdInicial || searchParams.get('responsavelId');
@@ -249,8 +251,12 @@ export default function LancamentoMensalidades({ emModal = false, tipoInicial, a
         if (material) localStorage.removeItem(chave);
         showToast(`${sucessos} cobrança(s) confirmada(s) com sucesso!`, 'success');
         setMesesSelecionados([]);
-        if (emModal) onSaved?.();
-        else navigate(material ? '/financeiro/materiais' : `/alunos/${aluno.id}/financeiro`);
+        setUltimoAlunoId(aluno.id || '');
+        if (emModal) {
+          onSaved?.();
+        } else {
+          setMostrarAtalho(true);
+        }
       } else {
         showToast('Nenhuma mensalidade foi criada', 'error');
       }
@@ -305,7 +311,62 @@ export default function LancamentoMensalidades({ emModal = false, tipoInicial, a
     return emModal ? <Dialog titulo="Novo lançamento" onClose={() => onClose?.()}>{carregando}</Dialog> : <Layout>{carregando}</Layout>;
   }
 
-  const conteudo = (
+  const conteudo = mostrarAtalho ? (
+    <div className="mx-auto max-w-2xl py-12 text-center">
+      <div className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
+        <Check size={32} className="text-emerald-600" />
+      </div>
+      <h2 className="text-2xl font-semibold text-stone-900">Lançamento confirmado!</h2>
+      <p className="mt-2 text-sm text-stone-600">
+        As cobranças foram registradas com sucesso. O que deseja fazer agora?
+      </p>
+      
+      <div className="mt-8 grid gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => {
+            setMostrarAtalho(false);
+            setAlunoSelecionado(ultimoAlunoId);
+            navigate(`/financeiro/lancamento-mensalidades?tipo=${material ? 'mensalidade' : 'material'}&alunoId=${ultimoAlunoId}`);
+            window.location.reload();
+          }}
+          className="flex items-center justify-center gap-3 rounded-xl border-2 border-stone-200 bg-white p-4 text-left transition hover:border-fisk-600 hover:bg-stone-50"
+        >
+          {material ? <Receipt size={24} className="text-fisk-600" /> : <Package size={24} className="text-fisk-600" />}
+          <div className="flex-1">
+            <p className="font-semibold text-stone-900">Lançar {material ? 'mensalidades' : 'material'}</p>
+            <p className="text-xs text-stone-600">Para o mesmo aluno</p>
+          </div>
+        </button>
+        
+        <button
+          type="button"
+          onClick={() => navigate(material ? '/financeiro/materiais' : '/financeiro/despesas')}
+          className="flex items-center justify-center gap-3 rounded-xl border-2 border-stone-200 bg-white p-4 text-left transition hover:border-fisk-600 hover:bg-stone-50"
+        >
+          <ArrowLeft size={24} className="text-stone-600" />
+          <div className="flex-1">
+            <p className="font-semibold text-stone-900">Ver listagem</p>
+            <p className="text-xs text-stone-600">Voltar para {material ? 'materiais' : 'mensalidades'}</p>
+          </div>
+        </button>
+      </div>
+      
+      <button
+        type="button"
+        onClick={() => {
+          setMostrarAtalho(false);
+          setAlunoSelecionado('');
+          setMesesSelecionados([]);
+          setValor('100.00');
+          setTituloMaterial('Material didático');
+        }}
+        className="mt-4 text-sm font-medium text-fisk-700 hover:underline"
+      >
+        Fazer novo lançamento
+      </button>
+    </div>
+  ) : (
       <div className="mx-auto max-w-5xl py-2 text-stone-900" style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" }}>
         {!emModal && <button type="button" onClick={() => navigate(material ? '/financeiro/materiais' : '/financeiro/mensalidades')} className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-stone-500 transition hover:text-[#a80d27]"><ArrowLeft size={16} aria-hidden="true" /> Voltar</button>}
         {!emModal && <div className="mb-6 flex flex-wrap items-end justify-between gap-3">

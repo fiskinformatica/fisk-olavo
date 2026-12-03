@@ -62,26 +62,34 @@ export function DashboardFinanceiro() {
       </div>
 
       {/* Filtros */}
-      <div className="flex gap-3 mb-6">
-        <select
-          value={filtroAnoLetivo}
-          onChange={(e) => setFiltroAnoLetivo(e.target.value)}
-          className="px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500"
-        >
-          <option value="2027">2027</option>
-          <option value="2026">2026</option>
-          <option value="2025">2025</option>
-        </select>
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:w-96">
+        <div>
+          <label htmlFor="filtro-ano" className="mb-1.5 block text-xs font-semibold text-stone-500">Ano</label>
+          <select
+            id="filtro-ano"
+            value={filtroAnoLetivo}
+            onChange={(e) => setFiltroAnoLetivo(e.target.value)}
+            className="h-11 w-full rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 text-sm text-stone-800 outline-none transition focus:border-fisk-600 focus:bg-white focus:ring-4 focus:ring-fisk-600/10"
+          >
+            {Array.from({ length: 11 }, (_, i) => new Date().getFullYear() - 5 + i).map(ano => (
+              <option key={ano} value={ano}>{ano}</option>
+            ))}
+          </select>
+        </div>
         
-        <select
-          value={filtroMes}
-          onChange={(e) => setFiltroMes(e.target.value)}
-          className="px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500"
-        >
-          {meses.map(mes => (
-            <option key={mes.valor} value={mes.valor}>{mes.label}</option>
-          ))}
-        </select>
+        <div>
+          <label htmlFor="filtro-mes" className="mb-1.5 block text-xs font-semibold text-stone-500">Mês</label>
+          <select
+            id="filtro-mes"
+            value={filtroMes}
+            onChange={(e) => setFiltroMes(e.target.value)}
+            className="h-11 w-full rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 text-sm text-stone-800 outline-none transition focus:border-fisk-600 focus:bg-white focus:ring-4 focus:ring-fisk-600/10"
+          >
+            {meses.map(mes => (
+              <option key={mes.valor} value={mes.valor}>{mes.label}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {loading ? (
