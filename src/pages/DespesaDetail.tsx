@@ -11,6 +11,7 @@ import { buscarHistoricoPagamentos, estornarPagamento } from '../services/pagame
 import { useAuth } from '../contexts/AuthContext';
 import { pagoCentavos, saldoCentavos, situacaoFinanceira, vencida, dataSaoPaulo } from '../utils/financeiro';
 import { ModalPagamento } from '../components/ModalPagamento';
+import { DataNascimento } from '../components/DataNascimento';
 import { atualizarDespesa } from '../services/crudService';
 import { useToast } from '../contexts/ToastContext';
 
@@ -334,7 +335,12 @@ export function DespesaDetail() {
                     <div>
                       <label className={rotulo}>Data de Vencimento</label>
                       {editando ? (
-                        <input type="date" value={formData.dataVencimento} onChange={(e) => setFormData({ ...formData, dataVencimento: e.target.value })} required className={campo} />
+                        <DataNascimento
+                          value={formData.dataVencimento}
+                          onChange={(valor) => setFormData({ ...formData, dataVencimento: valor })}
+                          id="data-vencimento-edicao"
+                          required={true}
+                        />
                       ) : (
                         <p className="mt-1 font-medium text-stone-800">{despesa.dataVencimento.toLocaleDateString('pt-BR')}</p>
                       )}

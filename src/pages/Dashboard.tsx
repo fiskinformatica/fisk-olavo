@@ -3,9 +3,9 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
 import { db } from '../lib/firebase';
 import { Layout } from '../components/Layout';
-import { Despesa, Aluno } from '../types';
+import { Despesa } from '../types';
 import { centavos, dataSaoPaulo, inconsistenciaFinanceira, pagoCentavos, saldoCentavos, vencida } from '../utils/financeiro';
-import { ArrowRight, CalendarDays, CircleDollarSign, Clock3, Plus, ReceiptText, TrendingUp, Users, GraduationCap } from 'lucide-react';
+import { ArrowRight, CalendarDays, CircleDollarSign, Clock3, Plus, ReceiptText, TrendingUp, GraduationCap } from 'lucide-react';
 
 export function Dashboard() {
   const [competencia, setCompetencia] = useState(dataSaoPaulo(new Date()).slice(0, 7));

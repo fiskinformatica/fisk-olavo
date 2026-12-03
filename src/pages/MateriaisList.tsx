@@ -10,6 +10,7 @@ import { inconsistenciaFinanceira, situacaoFinanceira, vencida } from '../utils/
 import { capitalizarPalavrasLongas } from '../utils/formatters';
 import { ModalPagamento } from '../components/ModalPagamento';
 import { ModalCancelamento } from '../components/ModalCancelamento';
+import { DataNascimento } from '../components/DataNascimento';
 import { ChevronDown, Download, Eye, Plus, Search, SlidersHorizontal, Package, CircleDollarSign, XCircle } from 'lucide-react';
 import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
 
@@ -271,8 +272,18 @@ export function MateriaisList() {
                   </select>
                 ) : (
                   <div className="mt-2 grid grid-cols-2 gap-2">
-                    <input type="date" placeholder="Data inicial" className={campo} value={vencimentoInicio} onChange={e => setVencimentoInicio(e.target.value)} />
-                    <input type="date" placeholder="Data final" className={campo} value={vencimentoFim} onChange={e => setVencimentoFim(e.target.value)} />
+                    <DataNascimento
+                      value={vencimentoInicio}
+                      onChange={setVencimentoInicio}
+                      id="data-inicio-material"
+                      required={false}
+                    />
+                    <DataNascimento
+                      value={vencimentoFim}
+                      onChange={setVencimentoFim}
+                      id="data-fim-material"
+                      required={false}
+                    />
                   </div>
                 )}
               </div>
