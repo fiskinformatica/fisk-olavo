@@ -1,0 +1,181 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Função auxiliar para verificar se o usuário está autenticado
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Função auxiliar para obter dados do usuário
+    function getUserData() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+    
+    // Função auxiliar para verificar se o usuário é administrador
+    function isAdmin() {
+      return isAuthenticated() && getUserData().role == 'admin' && getUserData().ativo == true;
+    }
+    
+    // Função auxiliar para verificar se o usuário é funcionário ativo
+    function isFuncionarioAtivo() {
+      return isAuthenticated() && getUserData().ativo == true;
+    }
+
+    function pago(d) {
+      return d.get('valorPago', d.get('status', '') == 'pago' ? d.valor : 0);
+    }
+    function proximo(a, b) { return a - b < 0.001 && b - a < 0.001; }
+    function historico(id) { return /databases/$(database)/documents/historicoPagamentos/$(id); }
+    function despesa(id) { return /databases/$(database)/documents/despesas/$(id); }
+    function pagamentoValido(id) {
+      let novo = request.resource.data;
+      let op = novo.get('ultimaOperacaoPagamento', '');
+      let h = getAfter(historico(op)).data;
+      return op != '' && novo.get('tipoOperacaoPagamento', '') == 'pagamento'
+        && !exists(historico(op)) && h.despesaId == id && h.registradoPor == request.auth.uid
+        && novo.diff(resource.data).affectedKeys().hasOnly(['valorPago', 'status', 'metodoPagamento', 'dataPagamento', 'atualizadoEm', 'atualizadoPor', 'ultimaOperacaoPagamento', 'tipoOperacaoPagamento'])
+        && novo.atualizadoPor == request.auth.uid
+        && h.valor is number && h.valor > 0 && proximo(pago(novo), pago(resource.data) + h.valor)
+        && pago(novo) <= novo.valor && novo.valor == resource.data.valor
+        && novo.status == (proximo(pago(novo), novo.valor) ? 'pago' : resource.data.status)
+        && resource.data.status != 'cancelado' && resource.data.status != 'pago';
+    }
+    function estornoValido(id) {
+      let novo = request.resource.data;
+      let op = novo.get('ultimaOperacaoPagamento', '');
+      let h = get(historico(op)).data;
+      let depois = getAfter(historico(op)).data;
+      return isAdmin() && op != '' && novo.get('tipoOperacaoPagamento', '') == 'estorno'
+        && novo.diff(resource.data).affectedKeys().hasOnly(['valorPago', 'status', 'metodoPagamento', 'dataPagamento', 'atualizadoEm', 'atualizadoPor', 'ultimaOperacaoPagamento', 'tipoOperacaoPagamento'])
+        && novo.atualizadoPor == request.auth.uid
+        && h.despesaId == id && !('estornadoEm' in h) && depois.estornadoPor == request.auth.uid
+        && depois.motivoEstorno is string && depois.motivoEstorno.size() > 0
+        && proximo(pago(novo), pago(resource.data) - h.valor) && pago(novo) >= 0
+        && novo.valor == resource.data.valor && novo.status == 'pendente';
+    }
+    
+    // Regras para a coleção de usuários
+    match /usuarios/{userId} {
+      // Usuários podem ler seu próprio documento
+      // Administradores podem ler todos os documentos
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      
+      // Apenas administradores podem criar, atualizar ou excluir usuários
+      allow create: if isAdmin();
+      // Mudanças no próprio acesso ou em contas administrativas exigem procedimento privilegiado.
+      allow update: if isAdmin() && resource.data.get('exclusaoPendente', false) == false
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['exclusaoPendente']) && (
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ativo', 'role'])
+        || (request.auth.uid != userId && resource.data.role != 'admin')
+      );
+      allow delete: if false;
+    }
+    
+    // Regras para a coleção de responsáveis
+    match /responsaveis/{responsavelId} {
+      // Leitura: qualquer funcionário ativo
+      allow read: if isFuncionarioAtivo();
+      
+      // Criação e atualização: qualquer funcionário ativo
+      allow create: if isFuncionarioAtivo() && request.resource.data.nomeCompleto is string && request.resource.data.nomeCompleto.size() > 0;
+      // O arquivamento exige uma verificação autoritativa dos alunos vinculados.
+      allow update: if isFuncionarioAtivo() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['excluido']);
+      
+      // Exclusão: apenas administradores
+      allow delete: if false;
+    }
+    
+    // Regras para a coleção de alunos
+    match /alunos/{alunoId} {
+      // Leitura: qualquer funcionário ativo
+      allow read: if isFuncionarioAtivo();
+      
+      // Criação e atualização: qualquer funcionário ativo
+      allow create: if isFuncionarioAtivo()
+        && request.resource.data.nomeCompleto is string && request.resource.data.nomeCompleto.size() > 0
+        && exists(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId))
+        && get(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId)).data.get('excluido', false) == false
+        && get(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId)).data.get('ativo', true) == true;
+      allow update: if isFuncionarioAtivo()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['excluido'])
+        && exists(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId))
+        && get(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId)).data.get('excluido', false) == false
+        && (request.resource.data.responsavelId == resource.data.responsavelId || get(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId)).data.get('ativo', true) == true);
+      
+      // Exclusão: apenas administradores
+      allow delete: if false;
+    }
+    
+    // Regras para a coleção de despesas
+    match /despesas/{despesaId} {
+      // Leitura: qualquer funcionário ativo
+      allow read: if isFuncionarioAtivo();
+      
+      // Criação e atualização: qualquer funcionário ativo
+      allow create: if isFuncionarioAtivo()
+        && request.resource.data.valor is number && request.resource.data.valor > 0
+        && request.resource.data.status == 'pendente' && request.resource.data.get('valorPago', 0) == 0
+        && request.resource.data.tipo in ['mensalidade', 'adesao', 'outra']
+        && request.resource.data.dataVencimento is timestamp
+        && (request.resource.data.tipo != 'mensalidade' || (request.resource.data.referencia.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') && despesaId == 'mensalidade_' + request.resource.data.alunoId + '_' + request.resource.data.referencia))
+        && request.resource.data.criadoPor == request.auth.uid
+        && exists(/databases/$(database)/documents/alunos/$(request.resource.data.alunoId))
+        && get(/databases/$(database)/documents/alunos/$(request.resource.data.alunoId)).data.responsavelId == request.resource.data.responsavelId
+        && get(/databases/$(database)/documents/alunos/$(request.resource.data.alunoId)).data.get('status', 'ativo') == 'ativo'
+        && get(/databases/$(database)/documents/alunos/$(request.resource.data.alunoId)).data.get('excluido', false) == false
+        && exists(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId))
+        && get(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId)).data.get('excluido', false) == false
+        && get(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId)).data.get('ativo', true) == true;
+      allow update: if isFuncionarioAtivo()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['excluido'])
+        && request.resource.data.alunoId == resource.data.alunoId
+        && request.resource.data.responsavelId == resource.data.responsavelId
+        && request.resource.data.tipo == resource.data.tipo
+        && request.resource.data.referencia == resource.data.referencia
+        && request.resource.data.valor is number && request.resource.data.valor > 0
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasAny(['valorPago']) && (pagamentoValido(despesaId) || estornoValido(despesaId)))
+          || (pago(request.resource.data) == pago(resource.data)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['valorPago', 'dataPagamento', 'metodoPagamento', 'ultimaOperacaoPagamento', 'tipoOperacaoPagamento'])
+            && (request.resource.data.status == resource.data.status
+              || (request.resource.data.status == 'cancelado' && pago(resource.data) == 0 && request.resource.data.motivoCancelamento is string && request.resource.data.motivoCancelamento.size() > 0 && request.resource.data.canceladoPor == request.auth.uid))
+            && request.resource.data.valor >= pago(resource.data)));
+      
+      // Exclusão: apenas administradores (exclusão lógica preferencial)
+      allow delete: if false;
+    }
+    
+    // Regras para a coleção de histórico de pagamentos
+    match /historicoPagamentos/{historicoId} {
+      // Leitura: qualquer funcionário ativo
+      allow read: if isFuncionarioAtivo();
+      
+      // Criação: qualquer funcionário ativo
+      allow create: if isFuncionarioAtivo() && request.resource.data.registradoPor == request.auth.uid
+        && request.resource.data.valor is number && request.resource.data.valor > 0
+        && request.resource.data.dataPagamento is timestamp && request.resource.data.registradoEm is timestamp
+        && request.resource.data.metodoPagamento in ['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'transferencia', 'boleto', 'outros']
+        && getAfter(despesa(request.resource.data.despesaId)).data.ultimaOperacaoPagamento == historicoId
+        && getAfter(despesa(request.resource.data.despesaId)).data.tipoOperacaoPagamento == 'pagamento';
+      
+      // Atualização e exclusão: apenas administradores
+      allow update: if isAdmin() && !('estornadoEm' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estornadoEm', 'estornadoPor', 'motivoEstorno'])
+        && request.resource.data.estornadoPor == request.auth.uid
+        && request.resource.data.estornadoEm is timestamp && request.resource.data.motivoEstorno is string && request.resource.data.motivoEstorno.size() > 0
+        && getAfter(despesa(resource.data.despesaId)).data.ultimaOperacaoPagamento == historicoId
+        && getAfter(despesa(resource.data.despesaId)).data.tipoOperacaoPagamento == 'estorno';
+      allow delete: if false;
+    }
+    
+    // Regras para a coleção de configurações financeiras
+    match /configuracoesFinanceiras/{configId} {
+      // Leitura: qualquer funcionário ativo
+      allow read: if isFuncionarioAtivo();
+      
+      // Criação, atualização e exclusão: apenas administradores
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

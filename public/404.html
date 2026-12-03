@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redirecionando...</title>
+  </head>
+  <body>
+    <script>
+      (function () {
+        var location = window.location;
+        var segments = location.pathname.split('/').filter(Boolean);
+        var isProject = /\.github\.io$/i.test(location.hostname) && segments.length > 1;
+        var base = isProject ? '/' + segments[0] + '/' : '/';
+        var route = (isProject ? segments.slice(1) : segments).join('/');
+        try {
+          sessionStorage.setItem('fisk:redirect', route + location.search + location.hash);
+        } catch (error) {
+          /* Sem armazenamento de sessão, redireciona para a página inicial. */
+        }
+        location.replace(location.origin + base);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  background: #fbfbfb;
+  color: #1c1917;
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Campos legados compartilham o acabamento dos formulários mais recentes. */
+main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([role='combobox']),
+main textarea {
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid #e7e5e4;
+  border-radius: 0.75rem;
+  background-color: rgb(250 250 249 / 70%);
+  color: #1c1917;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([role='combobox']):not([class*='pl-']),
+main textarea {
+  padding-inline: 0.875rem;
+}
+
+main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([role='combobox']):focus,
+main textarea:focus {
+  outline: none;
+  border-color: #c8102e;
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgb(200 16 46 / 10%);
+}
+
+main input::placeholder, main textarea::placeholder { color: #a8a29e; }
+
+main h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.025em; }
+
+main .bg-white.shadow,
+main .bg-white.shadow-sm,
+main .bg-white.shadow-lg {
+  border: 1px solid rgb(231 229 228 / 80%);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgb(28 25 23 / 3%);
+}
+
+main button[class*='bg-fisk-'], main a[class*='bg-fisk-'] {
+  border-radius: 0.75rem;
+}
+
+/* Os selects continuam nativos para manter a navegação por teclado e leitores de tela. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.55rem 2.5rem 0.55rem 0.875rem;
+  border: 1px solid #e7e5e4;
+  border-radius: 0.75rem;
+  background-color: #fafaf9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' viewBox='0 0 24 24' stroke='%23737373' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  color: #1c1917;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+select:not([multiple]):not([size]):hover:not(:disabled) {
+  border-color: #d6d3d1;
+}
+
+select:not([multiple]):not([size]):focus {
+  outline: none;
+  border-color: #c8102e;
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgb(200 16 46 / 10%);
+}
+
+select:not([multiple]):not([size]):disabled {
+  border-color: #e5e5e5;
+  background-color: #f5f5f5;
+  color: #a3a3a3;
+  cursor: not-allowed;
+}
+
+select:not([multiple]):not([size])[aria-invalid='true'] {
+  border-color: #dc2626;
+}

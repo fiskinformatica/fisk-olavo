@@ -1,0 +1,2 @@
+import { build } from 'esbuild';
+await build({ entryPoints: ['tests/emulator-entry.ts'], bundle: true, platform: 'node', format: 'esm', packages: 'external', outfile: 'tests/.emulator-build.mjs', define: { 'import.meta.env': JSON.stringify({ VITE_FIREBASE_API_KEY: 'demo', VITE_FIREBASE_AUTH_DOMAIN: 'demo-fisk-test.firebaseapp.com', VITE_FIREBASE_PROJECT_ID: 'demo-fisk-test', VITE_FIREBASE_APP_ID: 'demo' }) } });
