@@ -72,12 +72,12 @@ export function Login() {
             <Input
               id="username"
               type="text"
-              label="Usuário"
+              label="Usuário ou e-mail"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
               autoComplete="username"
-              placeholder="Digite seu usuário"
+              placeholder="Digite seu usuário ou e-mail"
             />
 
             <Input

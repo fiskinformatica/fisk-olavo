@@ -90,7 +90,8 @@ export async function buscarUsuarioPorUsername(username: string) {
  */
 export async function loginComUsername(username: string, senha: string) {
   try {
-    const email = usernameParaEmail(username);
+    const identificador = username.trim().toLowerCase();
+    const email = identificador.includes('@') ? identificador : usernameParaEmail(identificador);
     const userCredential = await signInWithEmailAndPassword(auth, email, senha);
     return { sucesso: true, user: userCredential.user };
   } catch (error: any) {
