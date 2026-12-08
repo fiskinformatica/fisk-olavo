@@ -61,6 +61,8 @@ export interface Despesa {
   metodoPagamento?: MetodoPagamento;
   dataPagamento?: Date;
   observacoes?: string;
+  notaFiscalEmitida?: boolean;
+  boletoEmitido?: boolean;
   excluido?: boolean;
   criadoEm: Date;
   atualizadoEm: Date;

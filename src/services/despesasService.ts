@@ -187,12 +187,12 @@ export async function criarMensalidadesLote(
 /** Cria cobranças de material por competência, permitindo lançamentos distintos no mesmo mês. */
 export async function criarMateriaisLote(
   alunoId: string, responsavelId: string, meses: string[], valor: number,
-  diaVencimento: number, ano: string, usuarioId: string, titulo: string, operacaoId: string
+  diaVencimento: number, ano: string, usuarioId: string, titulo: string, operacaoId: string, observacoes = ''
 ): Promise<{ sucesso: boolean; mensagem: string; criadas: number; confirmadas: number }> {
   const erro = (mensagem: string) => ({ sucesso: false, mensagem, criadas: 0, confirmadas: 0 });
   const centavos = Math.round(valor * 100);
   const nome = titulo.trim();
-  if (!alunoId || !responsavelId || !usuarioId || !nome || nome.length > 120 || !/^[a-f0-9-]{36}$/.test(operacaoId) || !/^\d{4}$/.test(ano) || !meses.length || meses.some(m => !/^(0[1-9]|1[0-2])$/.test(m)) || !Number.isSafeInteger(centavos) || centavos <= 0 || Math.abs(valor * 100 - centavos) > 0.000001 || !Number.isInteger(diaVencimento) || diaVencimento < 1 || diaVencimento > 31) return erro('Confira o título, valor, período e dia de vencimento.');
+  if (!alunoId || !responsavelId || !usuarioId || !nome || nome.length > 120 || observacoes.length > 150 || !/^[a-f0-9-]{36}$/.test(operacaoId) || !/^\d{4}$/.test(ano) || !meses.length || meses.some(m => !/^(0[1-9]|1[0-2])$/.test(m)) || !Number.isSafeInteger(centavos) || centavos <= 0 || Math.abs(valor * 100 - centavos) > 0.000001 || !Number.isInteger(diaVencimento) || diaVencimento < 1 || diaVencimento > 31) return erro('Confira o título, observação, valor, período e dia de vencimento.');
   const selecionados = [...new Set(meses)];
   try {
     const criadas = await runTransaction(db, async transaction => {
@@ -208,10 +208,10 @@ export async function criarMateriaisLote(
         const vencimento = new Date(`${ano}-${mes}-${String(dia).padStart(2, '0')}T12:00:00-03:00`);
         if (existentes[i].exists()) {
           const existente = existentes[i].data();
-          if (!existente || existente.alunoId !== alunoId || existente.responsavelId !== responsavelId || existente.valor !== centavos / 100 || existente.titulo !== nome || existente.dataVencimento?.toMillis() !== vencimento.getTime()) throw new Error('Esta operação já existe com dados diferentes.');
+          if (!existente || existente.alunoId !== alunoId || existente.responsavelId !== responsavelId || existente.valor !== centavos / 100 || existente.titulo !== nome || (existente.observacoes || '') !== observacoes.trim() || existente.dataVencimento?.toMillis() !== vencimento.getTime()) throw new Error('Esta operação já existe com dados diferentes.');
           return;
         }
-        transaction.set(refs[i], { alunoId, responsavelId, tipo: 'material', titulo: nome, operacaoId, valor: centavos / 100, valorPago: 0, dataVencimento: Timestamp.fromDate(vencimento), referencia: `${ano}-${mes}`, anoLetivo: ano, status: 'pendente', criadoEm: Timestamp.now(), atualizadoEm: Timestamp.now(), criadoPor: usuarioId, observacoes: '' });
+        transaction.set(refs[i], { alunoId, responsavelId, tipo: 'material', titulo: nome, operacaoId, valor: centavos / 100, valorPago: 0, dataVencimento: Timestamp.fromDate(vencimento), referencia: `${ano}-${mes}`, anoLetivo: ano, status: 'pendente', criadoEm: Timestamp.now(), atualizadoEm: Timestamp.now(), criadoPor: usuarioId, observacoes: observacoes.trim() });
         novas++;
       });
       return novas;

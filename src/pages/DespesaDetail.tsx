@@ -11,6 +11,7 @@ import { buscarHistoricoPagamentos, estornarPagamento } from '../services/pagame
 import { useAuth } from '../contexts/AuthContext';
 import { pagoCentavos, saldoCentavos, situacaoFinanceira, vencida, dataSaoPaulo } from '../utils/financeiro';
 import { ModalPagamento } from '../components/ModalPagamento';
+import { SituacaoDocumentos } from '../components/SituacaoDocumentos';
 import { DataNascimento } from '../components/DataNascimento';
 import { atualizarDespesa } from '../services/crudService';
 import { useToast } from '../contexts/ToastContext';
@@ -376,9 +377,13 @@ export function DespesaDetail() {
                       </div>
                     )}
                     <div className="sm:col-span-2">
+                      <p className="mb-2 text-xs text-stone-500">Documentos</p>
+                      <SituacaoDocumentos despesa={despesa} />
+                    </div>
+                    <div className="sm:col-span-2">
                       <label className={rotulo}>Observações</label>
                       {editando ? (
-                        <textarea value={formData.observacoes} onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })} rows={3} className={campo} placeholder="Informações adicionais" />
+                        <textarea maxLength={formData.tipo === 'material' ? 150 : undefined} value={formData.observacoes} onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })} rows={3} className={campo} placeholder="Informações adicionais" />
                       ) : (
                         <p className="mt-1 font-medium text-stone-800">{despesa.observacoes || '—'}</p>
                       )}

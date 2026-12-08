@@ -29,11 +29,14 @@ assert.equal(criada.sucesso, true, criada.mensagem);
 assert.equal((await criarMensalidadesLote('a1', 'r1', ['03'], 100, 10, '2027', user.uid)).sucesso, false);
 const opMaterial = '00000000-0000-4000-8000-000000000001';
 const opOutro = '00000000-0000-4000-8000-000000000002';
-assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 50, 10, '2027', user.uid, 'Livro', opMaterial)).sucesso, true);
-assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 50, 10, '2027', user.uid, 'Livro', opMaterial)).sucesso, true);
+assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 50, 10, '2027', user.uid, 'Livro', opMaterial, 'Livro de atividades')).sucesso, true);
+assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 50, 10, '2027', user.uid, 'Livro', opMaterial, 'Livro de atividades')).sucesso, true);
 assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 75, 10, '2027', user.uid, 'Apostila', opOutro)).sucesso, true);
 assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 75, 10, '2027', user.uid, 'Outro', opMaterial)).sucesso, false);
 assert.equal((await getDoc(doc(db, 'despesas', `material_${opMaterial}_2027-03`))).data().titulo, 'Livro');
+assert.equal((await getDoc(doc(db, 'despesas', `material_${opMaterial}_2027-03`))).data().observacoes, 'Livro de atividades');
+assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 50, 10, '2027', user.uid, 'Livro', opMaterial, 'x'.repeat(151))).sucesso, false);
+assert.equal((await criarMateriaisLote('a1', 'r1', ['03'], 50, 10, '2027', user.uid, 'Livro', opMaterial, 'Outra observacao')).sucesso, false);
 assert.equal((await getDoc(doc(db, 'despesas', `material_${opOutro}_2027-03`))).data().titulo, 'Apostila');
 const concorrentes = await Promise.all([
   criarMensalidadesLote('a2', 'r1', ['03'], 100, 10, '2027', user.uid),

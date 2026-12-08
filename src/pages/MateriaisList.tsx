@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import { DocumentosCobranca } from '../components/DocumentosCobranca';
+import LancamentoMensalidades from './LancamentoMensalidades';
+import { ModalEditarCobranca } from '../components/ModalEditarCobranca';
+import { ehMaterial } from '../utils/classificacaoCobranca';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Despesa, Aluno, Responsavel } from '../types';
@@ -11,16 +14,19 @@ import { capitalizarPalavrasLongas } from '../utils/formatters';
 import { ModalPagamento } from '../components/ModalPagamento';
 import { ModalCancelamento } from '../components/ModalCancelamento';
 import { DataNascimento } from '../components/DataNascimento';
-import { ChevronDown, Download, Eye, Plus, Search, SlidersHorizontal, Package, CircleDollarSign, XCircle } from 'lucide-react';
+import { ChevronDown, Download, Eye, Pencil, Plus, Search, SlidersHorizontal, Package, CircleDollarSign, XCircle } from 'lucide-react';
 import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
 
 export function MateriaisList() {
   const [despesas, setDespesas] = useState<(Despesa & { aluno?: Aluno; responsavel?: Responsavel })[]>([]);
+  const [lancando, setLancando] = useState(false);
+  const [editando, setEditando] = useState<Despesa | null>(null);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
   const [pagamento, setPagamento] = useState<(Despesa & { aluno?: Aluno; responsavel?: Responsavel }) | null>(null);
   const [despesaParaCancelar, setDespesaParaCancelar] = useState<Despesa | null>(null);
   const [filtroStatus, setFiltroStatus] = useState<string>('todos');
+  const [filtroNota, setFiltroNota] = useState('todos');
   const [filtroAnoLetivo, setFiltroAnoLetivo] = useState<string>(String(new Date().getFullYear()));
   const [filtroReferencia, setFiltroReferencia] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -35,7 +41,7 @@ export function MateriaisList() {
     try {
       setLoading(true); setErro('');
       const [snapshot, alunosSnapshot, responsaveisSnapshot] = await Promise.all([
-        getDocs(query(collection(db, 'despesas'), where('anoLetivo', '==', filtroAnoLetivo), where('tipo', '==', 'material'))),
+        getDocs(query(collection(db, 'despesas'), where('anoLetivo', '==', filtroAnoLetivo))),
         getDocs(collection(db, 'alunos')),
         getDocs(collection(db, 'responsaveis')),
       ]);
@@ -54,7 +60,7 @@ export function MateriaisList() {
         } as Despesa & { aluno?: Aluno; responsavel?: Responsavel };
       }).sort((a, b) => b.dataVencimento.getTime() - a.dataVencimento.getTime());
 
-      setDespesas(despesasData.filter(d => !d.excluido));
+      setDespesas(despesasData.filter(d => !d.excluido && ehMaterial(d)));
     } catch (error) {
       console.error('Erro ao carregar materiais:', error);
       setErro('Não foi possível carregar os materiais. Tente novamente.');
@@ -81,7 +87,7 @@ export function MateriaisList() {
   };
 
   const situacao = situacaoFinanceira;
-  const exibirResultados = Boolean(searchTerm.trim() || filtroReferencia.trim() || filtroStatus !== 'todos' || filtroAnoLetivo !== String(new Date().getFullYear()) || filtroMes || vencimentoInicio || vencimentoFim || agruparPor !== 'nenhum');
+  const exibirResultados = Boolean(searchTerm.trim() || filtroReferencia.trim() || filtroStatus !== 'todos' || filtroNota !== 'todos' ||  filtroAnoLetivo !== String(new Date().getFullYear()) || filtroMes || vencimentoInicio || vencimentoFim || agruparPor !== 'nenhum');
   const filteredDespesas = despesas.filter(d => {
     const matchStatus = filtroStatus === 'todos' || situacao(d) === filtroStatus;
     const busca = searchTerm.trim().toLowerCase();
@@ -99,7 +105,7 @@ export function MateriaisList() {
       matchData = (!vencimentoInicio || data >= vencimentoInicio) && (!vencimentoFim || data <= vencimentoFim);
     }
     
-    return matchStatus && matchSearch && matchReferencia && matchData;
+    return (filtroNota === 'todos' || (d.notaFiscalEmitida === true) === (filtroNota === 'sim')) && matchStatus && matchSearch && matchReferencia && matchData;
   });
 
   // Calcular totalizadores
@@ -200,8 +206,8 @@ export function MateriaisList() {
             <p className="mt-1 text-sm text-neutral-500">Acompanhe cobranças de materiais e registre pagamentos.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={exportarCsv} className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50"><Download size={16} /> Exportar CSV</button>
-            <Link to="/financeiro/lancamento-mensalidades?tipo=material" className="inline-flex h-11 items-center gap-2 rounded-xl bg-fisk-600 px-4 text-sm font-medium text-white hover:bg-fisk-700"><Plus size={17} /> Lançar material</Link>
+            <button type="button" onClick={exportarCsv} className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50"><Download size={16} /> Exportar CSV</button>
+            <button type="button" onClick={() => setLancando(true)} className="inline-flex h-10 items-center gap-2 rounded-xl bg-fisk-600 px-4 text-sm font-medium text-white hover:bg-fisk-700"><Plus size={17} /> Lançar material</button>
           </div>
         </div>
 
@@ -236,6 +242,9 @@ export function MateriaisList() {
                 <option value="nenhum">Todas as cobranças</option><option value="responsavel">Por responsável</option><option value="aluno">Por aluno</option><option value="mes">Por mês</option>
               </select>
             </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 border-t border-neutral-100 px-4 py-4 sm:grid-cols-2 lg:px-5">
+              <label className={rotulo}>Nota fiscal<select aria-label="Filtrar nota fiscal" className={`${campo} mt-1.5`} value={filtroNota} onChange={e => setFiltroNota(e.target.value)}><option value="todos">Todas</option><option value="sim">Emitida</option><option value="nao">Não emitida</option></select></label>
           </div>
           <details className="group border-t border-neutral-100">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-neutral-600 hover:text-neutral-900 lg:px-5 [&::-webkit-details-marker]:hidden">
@@ -325,7 +334,7 @@ export function MateriaisList() {
                     </summary>}
                     <table className="w-full min-w-[950px] text-left text-sm">
                       <thead className="bg-neutral-50/70 text-[11px] font-semibold uppercase tracking-wider text-neutral-500"><tr>
-                        <th scope="col" className="px-5 py-3">Aluno / responsável</th><th scope="col" className="px-4 py-3">Cobrança</th><th scope="col" className="px-4 py-3">Valor</th><th scope="col" className="px-4 py-3">Vencimento</th><th scope="col" className="px-4 py-3">Situação</th><th scope="col" className="px-4 py-3">Pagamento</th><th scope="col" className="px-5 py-3 text-right">Ações</th>
+                        <th scope="col" className="px-5 py-3">Aluno / responsável</th><th scope="col" className="px-4 py-3">Cobrança</th><th scope="col" className="px-4 py-3">Valor</th><th scope="col" className="px-4 py-3">Vencimento</th><th scope="col" className="px-4 py-3">Situação</th><th scope="col" className="px-4 py-3">Pagamento</th><th scope="col" className="px-4 py-3">Documentos</th><th scope="col" className="px-5 py-3 text-right">Ações</th>
                       </tr></thead>
                       <tbody className="divide-y divide-neutral-100">
                         {despesasGrupo.map(despesa => <tr key={despesa.id} className="transition-colors hover:bg-neutral-50/70">
@@ -335,7 +344,8 @@ export function MateriaisList() {
                           <td className="whitespace-nowrap px-4 py-4 text-neutral-600">{despesa.dataVencimento.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</td>
                           <td className="whitespace-nowrap px-4 py-4"><span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${getStatusColor(situacao(despesa))}`}>{inconsistenciaFinanceira(despesa) ? 'Revisão necessária' : getStatusLabel(situacao(despesa))}{situacao(despesa) === 'parcial' && vencida(despesa) ? ' · vencido' : ''}</span></td>
                           <td className="whitespace-nowrap px-4 py-4 text-neutral-500">{despesa.dataPagamento?.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) || '—'}</td>
-                          <td className="whitespace-nowrap px-5 py-4 text-right text-xs font-medium"><div className="flex items-center justify-end gap-2"><AcaoLink to={`/financeiro/despesas/${despesa.id}`} icone={<Eye size={14} />}>Ver</AcaoLink>{!inconsistenciaFinanceira(despesa) && situacao(despesa) !== 'pago' && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => setPagamento(despesa)} variante="destaque" icone={<CircleDollarSign size={14} />}>Receber</AcaoBotao>}{isAdmin && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => setDespesaParaCancelar(despesa)} variante="perigo" icone={<XCircle size={14} />}>Cancelar</AcaoBotao>}</div></td>
+                          <td className="px-4 py-4"><DocumentosCobranca despesa={despesa} boleto={false} onChange={(campo, valor) => setDespesas(anteriores => anteriores.map(item => item.id === despesa.id ? { ...item, [campo]: valor } : item))} /></td>
+                          <td className="whitespace-nowrap px-5 py-4 text-right text-xs font-medium"><div className="flex items-center justify-end gap-2"><AcaoLink to={`/financeiro/despesas/${despesa.id}`} icone={<Eye size={14} />}>Ver</AcaoLink>{situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => setEditando(despesa)} icone={<Pencil size={14} />}>Editar</AcaoBotao>}{!inconsistenciaFinanceira(despesa) && situacao(despesa) !== 'pago' && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => setPagamento(despesa)} variante="destaque" icone={<CircleDollarSign size={14} />}>Receber</AcaoBotao>}{isAdmin && situacao(despesa) !== 'cancelado' && <AcaoBotao onClick={() => setDespesaParaCancelar(despesa)} variante="perigo" icone={<XCircle size={14} />}>Cancelar</AcaoBotao>}</div></td>
                         </tr>)}
                       </tbody>
                     </table>
@@ -346,6 +356,8 @@ export function MateriaisList() {
           )}
         </section>}
       </div>
+      {lancando && <LancamentoMensalidades emModal tipoInicial="material" onClose={() => { setLancando(false); void loadDespesas(); }} onSaved={() => { setLancando(false); void loadDespesas(); }} />}
+      {editando && <ModalEditarCobranca despesa={editando} onClose={() => setEditando(null)} onSaved={() => { setEditando(null); void loadDespesas(); }} />}
       {pagamento && usuario && <ModalPagamento despesa={pagamento} aluno={pagamento.aluno?.nomeCompleto || 'Aluno'} responsavel={pagamento.responsavel?.nomeCompleto || 'Responsável'} usuarioId={usuario.uid} onClose={() => setPagamento(null)} onSaved={() => { setPagamento(null); void loadDespesas(); }} />}
       {despesaParaCancelar && (
         <ModalCancelamento

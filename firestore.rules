@@ -115,9 +115,12 @@ service cloud.firestore {
       
       // Criação e atualização: qualquer funcionário ativo
       allow create: if isFuncionarioAtivo()
+        && request.resource.data.get('notaFiscalEmitida', false) is bool
+        && request.resource.data.get('boletoEmitido', false) is bool
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && request.resource.data.status == 'pendente' && request.resource.data.get('valorPago', 0) == 0
         && request.resource.data.tipo in ['mensalidade', 'material', 'adesao', 'outra']
+        && (request.resource.data.tipo != 'material' || (request.resource.data.get('observacoes', '') is string && request.resource.data.get('observacoes', '').size() <= 150))
         && request.resource.data.dataVencimento is timestamp
         && (request.resource.data.tipo != 'mensalidade' || (request.resource.data.referencia.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') && despesaId == 'mensalidade_' + request.resource.data.alunoId + '_' + request.resource.data.referencia))
         && (request.resource.data.tipo != 'material' || (request.resource.data.referencia.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') && request.resource.data.operacaoId is string && request.resource.data.operacaoId.matches('^[a-f0-9-]{36}$') && despesaId == 'material_' + request.resource.data.operacaoId + '_' + request.resource.data.referencia))
@@ -134,7 +137,10 @@ service cloud.firestore {
         && request.resource.data.alunoId == resource.data.alunoId
         && request.resource.data.responsavelId == resource.data.responsavelId
         && request.resource.data.tipo == resource.data.tipo
+        && (resource.data.tipo != 'material' || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['observacoes']) || (request.resource.data.get('observacoes', '') is string && request.resource.data.get('observacoes', '').size() <= 150))
         && request.resource.data.referencia == resource.data.referencia
+        && request.resource.data.get('notaFiscalEmitida', false) is bool
+        && request.resource.data.get('boletoEmitido', false) is bool
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && ((request.resource.data.diff(resource.data).affectedKeys().hasAny(['valorPago']) && (pagamentoValido(despesaId) || estornoValido(despesaId)))
           || (pago(request.resource.data) == pago(resource.data)
@@ -154,6 +160,8 @@ service cloud.firestore {
       
       // Criação: qualquer funcionário ativo
       allow create: if isFuncionarioAtivo() && request.resource.data.registradoPor == request.auth.uid
+        && request.resource.data.get('notaFiscalEmitida', false) is bool
+        && request.resource.data.get('boletoEmitido', false) is bool
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && request.resource.data.dataPagamento is timestamp && request.resource.data.registradoEm is timestamp
         && request.resource.data.metodoPagamento in ['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'transferencia', 'boleto', 'link', 'outros']

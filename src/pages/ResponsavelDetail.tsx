@@ -2,6 +2,7 @@ import * as mascaraExibicao from '../utils/formatters';
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import LancamentoMensalidades from './LancamentoMensalidades';
 import { AcaoLink } from '../components/ui/Acao';
 import { Pencil } from 'lucide-react';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
@@ -19,12 +20,13 @@ export function ResponsavelDetail() {
   const [loading, setLoading] = useState(true);
   const [anoLetivo, setAnoLetivo] = useState(String(new Date().getFullYear()));
   const [abaAlunoSelecionada, setAbaAlunoSelecionada] = useState<string>('');
+  const [alunoLancamento, setAlunoLancamento] = useState<string | null>(null);
   const [modalAberto, setModalAberto] = useState(false);
   const [despesaSelecionada, setDespesaSelecionada] = useState<Despesa | null>(null);
   const [mesSelecionado, setMesSelecionado] = useState('');
   
   // Hook para buscar despesas consolidadas
-  const { despesasPorAluno, totais, loading: loadingDespesas } = useDespesasConsolidadas(
+  const { despesasPorAluno, totais, loading: loadingDespesas, recarregar } = useDespesasConsolidadas(
     id || '',
     anoLetivo
   );
@@ -365,12 +367,12 @@ export function ResponsavelDetail() {
 
                         {/* Botão de Ação */}
                         <div className="flex gap-2">
-                          <Link
-                            to={`/financeiro/lancamento-mensalidades?responsavelId=${id}&alunoId=${aluno.id}`}
+                          <button type="button"
+                            onClick={() => setAlunoLancamento(aluno.id || null)}
                             className="flex-1 text-center px-4 py-2 bg-fisk-500 text-white rounded-lg hover:bg-fisk-600 text-sm font-medium"
                           >
                             Lançar Mensalidades para {mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}
-                          </Link>
+                          </button>
                         </div>
                       </div>
                     );
@@ -418,6 +420,7 @@ export function ResponsavelDetail() {
         </div>
       </div>
 
+      {alunoLancamento && <LancamentoMensalidades emModal tipoInicial="mensalidade" alunoIdInicial={alunoLancamento} responsavelIdInicial={id} onClose={() => { setAlunoLancamento(null); void recarregar(); }} onSaved={() => { setAlunoLancamento(null); void recarregar(); }} />}
       {/* Modal de Despesa */}
       {modalAberto && (
         <MiniModalDespesa

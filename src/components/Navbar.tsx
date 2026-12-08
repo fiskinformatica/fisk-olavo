@@ -9,7 +9,7 @@ export function Navbar() {
   const { pathname } = useLocation();
   const links = [
     { label: 'Visão geral', path: '/', icon: LayoutDashboard, active: pathname === '/' },
-    { label: 'Mensalidades', path: '/financeiro/despesas', icon: CircleDollarSign, active: pathname === '/financeiro/despesas' || (pathname.startsWith('/financeiro') && !pathname.startsWith('/financeiro/materiais')) },
+    { label: 'Mensalidades', path: '/financeiro/mensalidades', icon: CircleDollarSign, active: pathname === '/financeiro/despesas' || (pathname.startsWith('/financeiro') && !pathname.startsWith('/financeiro/materiais')) },
     { label: 'Materiais', path: '/financeiro/materiais', icon: Package, active: pathname.startsWith('/financeiro/materiais') },
     { label: 'Responsáveis', path: '/responsaveis', icon: Users, active: pathname.startsWith('/responsaveis') },
     { label: 'Alunos', path: '/alunos', icon: BookOpen, active: pathname.startsWith('/alunos') },

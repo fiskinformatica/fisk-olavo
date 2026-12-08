@@ -3,6 +3,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
 import { db } from '../lib/firebase';
 import { Layout } from '../components/Layout';
+import LancamentoMensalidades from './LancamentoMensalidades';
 import { Despesa } from '../types';
 import { centavos, dataSaoPaulo, inconsistenciaFinanceira, pagoCentavos, saldoCentavos, vencida } from '../utils/financeiro';
 import { ArrowRight, CalendarDays, CircleDollarSign, Clock3, Plus, ReceiptText, TrendingUp, GraduationCap } from 'lucide-react';
@@ -11,6 +12,8 @@ export function Dashboard() {
   const [competencia, setCompetencia] = useState(dataSaoPaulo(new Date()).slice(0, 7));
   const [despesas, setDespesas] = useState<Despesa[]>([]);
   const [alunosAtivos, setAlunosAtivos] = useState(0);
+  const [lancando, setLancando] = useState(false);
+  const [versao, setVersao] = useState(0);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
   
@@ -35,7 +38,7 @@ export function Dashboard() {
     }).catch((error: unknown) => {
       setErro(error instanceof Error && !('code' in error) ? error.message : 'Não foi possível carregar os indicadores.');
     }).finally(() => setLoading(false));
-  }, []);
+  }, [versao]);
   
   const periodo = despesas.filter(d => d.referencia === competencia);
   const previsto = periodo.reduce((s, d) => s + centavos(d.valor), 0);
@@ -180,9 +183,9 @@ export function Dashboard() {
           </section>
           
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link to="/financeiro/lancamento-mensalidades" className="inline-flex h-11 items-center gap-2 rounded-xl bg-fisk-600 px-4 text-sm font-medium text-white hover:bg-fisk-700">
+            <button type="button" onClick={() => setLancando(true)} className="inline-flex h-11 items-center gap-2 rounded-xl bg-fisk-600 px-4 text-sm font-medium text-white hover:bg-fisk-700">
               <Plus size={16} /> Lançar mensalidades
-            </Link>
+            </button>
             <Link to="/financeiro/despesas" className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50">
               Registrar pagamento
             </Link>
@@ -190,5 +193,6 @@ export function Dashboard() {
         </>
       )}
     </div>
+    {lancando && <LancamentoMensalidades emModal tipoInicial="mensalidade" onClose={() => { setLancando(false); setVersao(v => v + 1); }} onSaved={() => { setLancando(false); setVersao(v => v + 1); }} />}
   </Layout>;
 }

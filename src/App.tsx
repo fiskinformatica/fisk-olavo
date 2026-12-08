@@ -130,6 +130,8 @@ function App() {
             }
           />
           
+          <Route path="/financeiro/mensalidades" element={<ProtectedRoute><DespesasList /></ProtectedRoute>} />
+
           <Route
             path="/financeiro/despesas"
             element={

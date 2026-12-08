@@ -51,6 +51,7 @@ export default function LancamentoMensalidades({ emModal = false, tipoInicial, a
   const [mesesSelecionados, setMesesSelecionados] = useState<string[]>([]); // Formato: ["2026-11", "2026-12", "2027-01"]
   const [valor, setValor] = useState('100.00');
   const [tituloMaterial, setTituloMaterial] = useState('Material didático');
+  const [observacoesMaterial, setObservacoesMaterial] = useState('');
   const [diaVencimento, setDiaVencimento] = useState('10');
   const [anoInicial, setAnoInicial] = useState(String(new Date().getFullYear()));
   const [anoFinal, setAnoFinal] = useState(String(new Date().getFullYear()));
@@ -208,10 +209,11 @@ export default function LancamentoMensalidades({ emModal = false, tipoInicial, a
       let operacaoId = '';
       const chave = `material-pendente:${user.uid}:${aluno.id}`;
       if (material) {
-        const assinatura = JSON.stringify([aluno.id, aluno.responsavelId, [...mesesSelecionados].sort(), valorNum, diaNum, tituloMaterial.trim()]);
+        const assinatura = JSON.stringify([aluno.id, aluno.responsavelId, [...mesesSelecionados].sort(), valorNum, diaNum, tituloMaterial.trim(), observacoesMaterial.trim()]);
         const anterior = localStorage.getItem(chave);
         const operacao = anterior ? JSON.parse(anterior) as { id: string; assinatura: string } : { id: crypto.randomUUID(), assinatura };
-        if (operacao.assinatura !== assinatura) {
+        const assinaturaAnterior = JSON.stringify([aluno.id, aluno.responsavelId, [...mesesSelecionados].sort(), valorNum, diaNum, tituloMaterial.trim()]);
+        if (operacao.assinatura !== assinatura && !(observacoesMaterial.trim() === '' && operacao.assinatura === assinaturaAnterior)) {
           showToast('Há um lançamento de material pendente. Repita os dados anteriores para confirmar o resultado.', 'error');
           return;
         }
@@ -223,7 +225,7 @@ export default function LancamentoMensalidades({ emModal = false, tipoInicial, a
         const [ano, mes] = mesAno.split('-');
         
         if (material) {
-          const resultado = await criarMateriaisLote(aluno.id || '', aluno.responsavelId, [mes], valorNum, diaNum, ano, user.uid, tituloMaterial, operacaoId);
+          const resultado = await criarMateriaisLote(aluno.id || '', aluno.responsavelId, [mes], valorNum, diaNum, ano, user.uid, tituloMaterial, operacaoId, observacoesMaterial);
           if (resultado.sucesso) sucessos += resultado.confirmadas;
           else erros.push(`${mesAno}: ${resultado.mensagem}`);
           continue;
@@ -379,6 +381,7 @@ export default function LancamentoMensalidades({ emModal = false, tipoInicial, a
               <div className="mb-4 flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-[#c8102e]"><UserRound size={18} aria-hidden="true" /></span><div><h2 className="text-sm font-semibold text-stone-900">Aluno</h2><p className="mt-0.5 text-xs text-stone-500">Selecione para quem serão criadas as cobranças.</p></div></div>
               <AlunoCombobox alunos={alunos} value={alunoSelecionado} onChange={setAlunoSelecionado} disabled={submitting} />
               {material && <div className="mt-5"><label htmlFor="titulo-material" className={labelClass}>Título do material</label><input id="titulo-material" value={tituloMaterial} onChange={e => setTituloMaterial(e.target.value)} maxLength={120} required className={inputClass} placeholder="Ex.: Livro de inglês" /></div>}
+              {material && <div className="mt-4"><label htmlFor="observacoes-material" className={labelClass}>Observação <span className="font-normal normal-case tracking-normal text-stone-400">(opcional)</span></label><textarea id="observacoes-material" value={observacoesMaterial} onChange={e => setObservacoesMaterial(e.target.value)} maxLength={150} rows={3} placeholder="Informações adicionais sobre o material" className="w-full rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-900 outline-none focus:border-[#c8102e] focus:bg-white focus:ring-4 focus:ring-[#c8102e]/10" /><p className="mt-1 text-right text-xs text-stone-400">{observacoesMaterial.length}/150</p></div>}
             </section>
 
             <section className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.03)] sm:p-6">

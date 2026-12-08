@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Aluno, Despesa } from '../types';
@@ -11,6 +11,7 @@ interface Totais {
 }
 
 interface UseDespesasConsolidadasReturn {
+  recarregar: () => Promise<void>;
   despesasPorAluno: Map<string, Despesa[]>;
   alunos: Aluno[];
   totais: Totais;
@@ -19,8 +20,8 @@ interface UseDespesasConsolidadasReturn {
 }
 
 /**
- * Hook para buscar e consolidar despesas de todos os alunos de um responsável
- * Útil para dashboards financeiros consolidados
+ * Hook para buscar e consolidar despesas de todos os alunos de um responsÃ¡vel
+ * Ãštil para dashboards financeiros consolidados
  */
 export function useDespesasConsolidadas(
   responsavelId: string,
@@ -51,7 +52,7 @@ export function useDespesasConsolidadas(
       setLoading(true);
       setError(null);
 
-      // 1. Buscar todos os alunos do responsável
+      // 1. Buscar todos os alunos do responsÃ¡vel
       const alunosQuery = query(
         collection(db, 'alunos'),
         where('responsavelId', '==', responsavelId)
@@ -118,6 +119,7 @@ export function useDespesasConsolidadas(
   };
 
   return {
+    recarregar: loadData,
     despesasPorAluno,
     alunos,
     totais,
@@ -125,3 +127,4 @@ export function useDespesasConsolidadas(
     error,
   };
 }
+
