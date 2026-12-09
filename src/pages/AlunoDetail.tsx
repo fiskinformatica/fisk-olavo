@@ -6,7 +6,6 @@ import { Layout } from '../components/Layout';
 import LancamentoMensalidades from './LancamentoMensalidades';
 import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
 import { DataNascimento } from '../components/DataNascimento';
-import { MaskedInput, MASKS } from '../components/MaskedInput';
 import { ModalPagamento } from '../components/ModalPagamento';
 import { SituacaoDocumentos } from '../components/SituacaoDocumentos';
 import { useAuth } from '../contexts/AuthContext';
@@ -15,7 +14,7 @@ import { db } from '../lib/firebase';
 import { atualizarAluno } from '../services/crudService';
 import { Aluno, Despesa, Responsavel } from '../types';
 import { dataCivilParaCampo, dataCivilParaDate } from '../utils/dataCivil';
-import { capitalizarPalavrasLongas, formatCPF, formatPhone, formatRG, unformatCPF } from '../utils/formatters';
+import { capitalizarPalavrasLongas, formatCPF, formatPhone, formatRG } from '../utils/formatters';
 import { inconsistenciaFinanceira, pagoCentavos, saldoCentavos, situacaoFinanceira, vencida } from '../utils/financeiro';
 
 export function AlunoDetail() {
@@ -33,7 +32,7 @@ export function AlunoDetail() {
   const [salvando, setSalvando] = useState(false);
   const [lancando, setLancando] = useState<'mensalidade' | 'material' | null>(null);
   const [pagamento, setPagamento] = useState<Despesa | null>(null);
-  const [form, setForm] = useState({ nomeCompleto: '', cpf: '', rg: '', email: '', dataNascimento: '', status: 'ativo' as 'ativo' | 'inativo' });
+  const [form, setForm] = useState({ nomeCompleto: '', dataNascimento: '', status: 'ativo' as 'ativo' | 'inativo' });
   const origem = (localizacao.state as { from?: unknown } | null)?.from;
   const voltar = typeof origem === 'string' && origem.startsWith('/') && !origem.startsWith('//') && !origem.startsWith('/visualizacao') ? origem : '/alunos';
 
@@ -51,7 +50,7 @@ export function AlunoDetail() {
         getDocs(query(collection(db, 'despesas'), where('alunoId', '==', id))),
       ]);
       setAluno(dadosAluno);
-      setForm({ nomeCompleto: dadosAluno.nomeCompleto || '', cpf: dadosAluno.cpf || '', rg: dadosAluno.rg || '', email: dadosAluno.email || '', dataNascimento: nascimento ? dataCivilParaCampo(nascimento) : '', status: dadosAluno.status === 'inativo' ? 'inativo' : 'ativo' });
+      setForm({ nomeCompleto: dadosAluno.nomeCompleto || '', dataNascimento: nascimento ? dataCivilParaCampo(nascimento) : '', status: dadosAluno.status === 'inativo' ? 'inativo' : 'ativo' });
       setResponsavel(respDoc?.exists() ? { id: respDoc.id, ...respDoc.data() } as Responsavel : null);
       setDespesas(despesasSnap.docs.map(item => {
         const dados = item.data();
@@ -71,7 +70,7 @@ export function AlunoDetail() {
     if (!form.dataNascimento) { toast.error('Informe uma data de nascimento válida.'); return; }
     setSalvando(true);
     try {
-      const resultado = await atualizarAluno(id, { nomeCompleto: capitalizarPalavrasLongas(form.nomeCompleto.trim()), cpf: unformatCPF(form.cpf), rg: form.rg.trim().toUpperCase(), email: form.email.trim(), dataNascimento: dataCivilParaDate(form.dataNascimento), status: form.status });
+      const resultado = await atualizarAluno(id, { nomeCompleto: capitalizarPalavrasLongas(form.nomeCompleto.trim()), dataNascimento: dataCivilParaDate(form.dataNascimento), status: form.status });
       if (!resultado.sucesso) { toast.error(resultado.mensagem); return; }
       toast.success('Dados do aluno atualizados.');
       setEditando(false);
@@ -98,9 +97,6 @@ export function AlunoDetail() {
           <section className={card}><div className="flex items-center gap-3 border-b border-stone-100 px-5 py-4"><span className="grid h-10 w-10 place-items-center rounded-xl bg-rose-50 text-fisk-600"><UserRound size={18} /></span><div><h2 className="text-sm font-semibold text-stone-900">Dados do aluno</h2><p className="mt-0.5 text-xs text-stone-500">Informações cadastrais</p></div></div>
             {editando ? <form onSubmit={salvar} className="space-y-4 p-5"><div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-medium text-stone-700">Nome completo<input value={form.nomeCompleto} onChange={e => setForm({ ...form, nomeCompleto: e.target.value })} required className={input} /></label>
-              <label className="block text-sm font-medium text-stone-700">CPF<MaskedInput mask={MASKS.CPF} value={form.cpf} onChange={e => setForm({ ...form, cpf: e.target.value })} className={input} /></label>
-              <label className="block text-sm font-medium text-stone-700">RG<input value={form.rg} onChange={e => setForm({ ...form, rg: formatRG(e.target.value.toUpperCase()) })} className={input} /></label>
-              <label className="block text-sm font-medium text-stone-700">E-mail<input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={input} /></label>
               <DataNascimento value={form.dataNascimento} onChange={dataNascimento => setForm(atual => ({ ...atual, dataNascimento }))} required />
               <label className="block text-sm font-medium text-stone-700">Situação<select value={form.status} onChange={e => setForm({ ...form, status: e.target.value as 'ativo' | 'inativo' })} className={input}><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></label>
             </div><div className="flex justify-end gap-2 border-t border-stone-100 pt-4"><AcaoBotao onClick={() => { setEditando(false); void loadData(); }}>Cancelar</AcaoBotao><button type="submit" disabled={salvando} className="rounded-xl bg-fisk-600 px-4 py-2 text-sm font-medium text-white hover:bg-fisk-700 disabled:opacity-50">{salvando ? 'Salvando...' : 'Salvar alterações'}</button></div></form> : <div className="grid gap-4 p-5 text-sm sm:grid-cols-2"><div><p className="text-xs text-stone-500">CPF</p><p className="mt-1 font-medium text-stone-800">{formatCPF(aluno.cpf || '') || 'Não informado'}</p></div><div><p className="text-xs text-stone-500">RG</p><p className="mt-1 font-medium text-stone-800">{formatRG(aluno.rg || '') || 'Não informado'}</p></div><div><p className="text-xs text-stone-500">E-mail</p><p className="mt-1 font-medium text-stone-800">{aluno.email || 'Não informado'}</p></div><div><p className="text-xs text-stone-500">Data de nascimento</p><p className="mt-1 font-medium text-stone-800">{Number.isFinite(aluno.dataNascimento.getTime()) ? dataCivilParaCampo(aluno.dataNascimento).split('-').reverse().join('/') : 'Não informada'}</p></div><div><p className="text-xs text-stone-500">Situação</p><p className="mt-1 font-medium text-stone-800">{aluno.status === 'inativo' ? 'Inativo' : 'Ativo'}</p></div></div>}

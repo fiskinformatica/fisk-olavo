@@ -59,8 +59,6 @@ export function GestaoIntegrada() {
 
   const [alunoData, setAlunoData] = useState({
     nomeCompleto: '',
-    cpf: '',
-    email: '',
     dataNascimento: '',
     anoLetivo: new Date().getFullYear().toString(),
   });
@@ -130,8 +128,6 @@ export function GestaoIntegrada() {
     try {
       const docRef = await addDoc(collection(db, 'alunos'), {
         nomeCompleto: capitalizarPalavrasLongas(alunoData.nomeCompleto.trim()),
-        cpf: unformatCPF(alunoData.cpf),
-        email: alunoData.email,
         dataNascimento: Timestamp.fromDate(dataCivilParaDate(alunoData.dataNascimento)),
         status: 'ativo',
         responsavelId: responsavelIdSalvo,
@@ -460,29 +456,6 @@ export function GestaoIntegrada() {
                       type="text"
                       value={alunoData.nomeCompleto}
                       onChange={(e) => setAlunoData({ ...alunoData, nomeCompleto: e.target.value })}
-                      required
-                      className="mt-1 block w-full px-3 py-2 border border-neutral-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700">CPF *</label>
-                    <MaskedInput
-                      mask={MASKS.CPF}
-                      value={alunoData.cpf}
-                      onChange={(e) => setAlunoData({ ...alunoData, cpf: e.target.value })}
-                      placeholder="000.000.000-00"
-                      className="mt-1 block w-full px-3 py-2 border border-neutral-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700">Email *</label>
-                    <input
-                      type="email"
-                      value={alunoData.email}
-                      onChange={(e) => setAlunoData({ ...alunoData, email: e.target.value })}
                       required
                       className="mt-1 block w-full px-3 py-2 border border-neutral-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
                     />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Layout } from '../components/Layout';
 import { collection, getDocs, addDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -151,7 +151,7 @@ export function PesquisaFinanceira() {
         return {
           alunoId: aluno.id!,
           alunoNome: aluno.nomeCompleto,
-          alunoCPF: aluno.cpf,
+          alunoCPF: aluno.cpf || '',
           alunoAnoLetivo: aluno.anoLetivo || String(new Date().getFullYear()),
           alunoStatus: aluno.status,
           responsavelId: responsavel?.id || '',

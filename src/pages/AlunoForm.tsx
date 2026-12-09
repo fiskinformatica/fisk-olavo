@@ -6,8 +6,7 @@ import { db } from '../lib/firebase';
 import { Aluno, Responsavel } from '../types';
 import { dataCivilParaCampo, dataCivilParaDate } from '../utils/dataCivil';
 import { DataNascimento } from '../components/DataNascimento';
-import { MaskedInput, MASKS } from '../components/MaskedInput';
-import { capitalizarPalavrasLongas, formatCPF, formatRG, unformatCPF } from '../utils/formatters';
+import { capitalizarPalavrasLongas, formatCPF } from '../utils/formatters';
 
 export function AlunoForm() {
   const { id } = useParams();
@@ -17,9 +16,6 @@ export function AlunoForm() {
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [formData, setFormData] = useState({
     nomeCompleto: '',
-    cpf: '',
-    rg: '',
-    email: '',
     dataNascimento: '',
     status: 'ativo' as Aluno['status'],
     responsavelId: searchParams.get('responsavelId') || '',
@@ -56,9 +52,6 @@ export function AlunoForm() {
         const data = docSnap.data();
         setFormData({
           nomeCompleto: data.nomeCompleto,
-          cpf: formatCPF(data.cpf),
-          rg: data.rg || '',
-          email: data.email,
           dataNascimento: data.dataNascimento?.toDate() ? dataCivilParaCampo(data.dataNascimento.toDate()) : '',
           status: data.status,
           responsavelId: data.responsavelId,
@@ -77,9 +70,6 @@ export function AlunoForm() {
     try {
       const dataToSave = {
         nomeCompleto: capitalizarPalavrasLongas(formData.nomeCompleto.trim()),
-        cpf: unformatCPF(formData.cpf),
-        rg: formData.rg.trim().toUpperCase(),
-        email: formData.email,
         dataNascimento: Timestamp.fromDate(dataCivilParaDate(formData.dataNascimento)),
         status: formData.status,
         responsavelId: formData.responsavelId,
@@ -149,41 +139,6 @@ export function AlunoForm() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="cpf" className={rotulo}>
-                  CPF *
-                </label>
-                <MaskedInput
-                  name="cpf"
-                  mask={MASKS.CPF}
-                  value={formData.cpf}
-                  onChange={handleChange}
-                  placeholder="000.000.000-00"
-                  className={campo}
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor="rg" className={rotulo}>RG</label>
-                <input id="rg" name="rg" value={formData.rg} onChange={e => setFormData(atual => ({ ...atual, rg: formatRG(e.target.value.toUpperCase()) }))} className={campo} />
-              </div>
-
-              <div>
-                <label htmlFor="email" className={rotulo}>
-                  E-mail *
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  className={campo}
-                />
-              </div>
-
               <div>
                 <label htmlFor="status" className={rotulo}>
                   Situação *
