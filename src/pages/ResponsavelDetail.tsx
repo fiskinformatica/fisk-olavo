@@ -70,7 +70,7 @@ export function ResponsavelDetail() {
           criadoEm: doc.data().criadoEm?.toDate() || new Date(),
           atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
         })) as Aluno[];
-        setAlunos(alunosData);
+        setAlunos(alunosData.sort((a, b) => (a.nomeCompleto || '').localeCompare(b.nomeCompleto || '', 'pt-BR')));
       }
     } catch (error) {
       console.error('Erro ao carregar dados:', error);

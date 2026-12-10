@@ -1,3 +1,4 @@
+import { RelatorioFinanceiro } from './pages/RelatorioFinanceiro';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
@@ -130,6 +131,7 @@ function App() {
             }
           />
           
+          <Route path="/financeiro/relatorio" element={<ProtectedRoute><RelatorioFinanceiro /></ProtectedRoute>} />
           <Route path="/financeiro/mensalidades" element={<ProtectedRoute><DespesasList /></ProtectedRoute>} />
 
           <Route

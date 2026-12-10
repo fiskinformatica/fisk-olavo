@@ -1,3 +1,5 @@
+import { classeCobranca } from '../utils/classificacaoCobranca';
+import { DataNascimento } from '../components/DataNascimento';
 import * as mascaraExibicao from '../utils/formatters';
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -149,6 +151,7 @@ export function GerenciarDespesasAluno() {
 
       await addDoc(collection(db, 'despesas'), {
         ...novaDespesa,
+          classeCobranca: classeCobranca(novaDespesa),
         dataVencimento: Timestamp.fromDate(novaDespesa.dataVencimento),
         criadoEm: Timestamp.now(),
         atualizadoEm: Timestamp.now(),
@@ -398,9 +401,6 @@ export function GerenciarDespesasAluno() {
                     Tipo
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Referência
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Vencimento
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -422,9 +422,6 @@ export function GerenciarDespesasAluno() {
                   <tr key={despesa.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">{getTipoText(despesa.tipo)}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-500">{despesa.referencia}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -494,7 +491,7 @@ export function GerenciarDespesasAluno() {
               {tipoDespesa === 'mensalidade' && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Mês de Referência
+                    Mês da cobrança
                   </label>
                   <select
                     value={mesReferencia}
@@ -528,18 +525,7 @@ export function GerenciarDespesasAluno() {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Data de Vencimento
-                </label>
-                <input
-                  type="date"
-                  value={dataVencimento}
-                  onChange={(e) => setDataVencimento(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
-                  required
-                />
-              </div>
+              <DataNascimento label="Data de vencimento" value={dataVencimento} onChange={setDataVencimento} required />
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">

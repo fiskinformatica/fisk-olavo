@@ -1,3 +1,5 @@
+import { classeCobranca } from '../utils/classificacaoCobranca';
+import { DataNascimento } from '../components/DataNascimento';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -271,6 +273,7 @@ export function Visualizacao() {
         }
         await addDoc(collection(db, 'despesas'), {
           ...despesaData,
+          classeCobranca: classeCobranca(despesaData),
           valor: parseFloat(despesaData.valor),
           dataVencimento: Timestamp.fromDate(new Date(despesaData.dataVencimento)),
           anoLetivo: new Date().getFullYear().toString(),
@@ -353,7 +356,7 @@ export function Visualizacao() {
                   <input type="text" placeholder="Nome Completo *" value={alunoData.nomeCompleto} onChange={(e) => setAlunoData({...alunoData, nomeCompleto: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
                   <MaskedInput mask={MASKS.CPF} placeholder="CPF *" value={alunoData.cpf} onChange={(e) => setAlunoData({...alunoData, cpf: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
                   <input type="email" placeholder="Email *" value={alunoData.email} onChange={(e) => setAlunoData({...alunoData, email: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
-                  <input type="date" placeholder="Data Nascimento *" value={alunoData.dataNascimento} onChange={(e) => setAlunoData({...alunoData, dataNascimento: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
+                  <DataNascimento value={alunoData.dataNascimento} onChange={valor => setAlunoData({ ...alunoData, dataNascimento: valor })} required />
                   <input type="text" placeholder="Turma/Série *" value={alunoData.turma} onChange={(e) => setAlunoData({...alunoData, turma: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
                   <input type="text" placeholder="Ano Letivo *" value={alunoData.anoLetivo} onChange={(e) => setAlunoData({...alunoData, anoLetivo: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
                 </div>
@@ -385,7 +388,7 @@ export function Visualizacao() {
                     <option value="outra">Outra</option>
                   </select>
                   <input type="number" step="0.01" placeholder="Valor *" value={despesaData.valor} onChange={(e) => setDespesaData({...despesaData, valor: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
-                  <input type="date" placeholder="Vencimento *" value={despesaData.dataVencimento} onChange={(e) => setDespesaData({...despesaData, dataVencimento: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
+                  <DataNascimento label="Data de vencimento" value={despesaData.dataVencimento} onChange={valor => setDespesaData({ ...despesaData, dataVencimento: valor })} required />
                   <input type="text" placeholder="Referência *" value={despesaData.referencia} onChange={(e) => setDespesaData({...despesaData, referencia: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
                 </div>
                 <textarea placeholder="Observações" value={despesaData.observacoes} onChange={(e) => setDespesaData({...despesaData, observacoes: e.target.value})} rows={2} className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" />

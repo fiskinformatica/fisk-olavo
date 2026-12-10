@@ -22,6 +22,7 @@ export function DespesaDetail() {
   const localizacao = useLocation();
   const { isAdmin, usuario } = useAuth();
   const toast = useToast();
+  const toastError = toast.error;
   const [estornando, setEstornando] = useState(false);
   const [despesa, setDespesa] = useState<Despesa | null>(null);
   const [aluno, setAluno] = useState<Aluno | null>(null);
@@ -52,13 +53,21 @@ export function DespesaDetail() {
     loadData();
   }, [id]);
 
+  useEffect(() => {
+    if (!editando) return;
+    let ativo = true;
+    Promise.all([getDocs(collection(db, 'alunos')), getDocs(collection(db, 'responsaveis'))])
+      .then(([alunosSnap, responsaveisSnap]) => {
+        if (!ativo) return;
+        setAlunos(alunosSnap.docs.map(d => ({ id: d.id, ...d.data() } as Aluno)).sort((a, b) => (a.nomeCompleto || '').localeCompare(b.nomeCompleto || '')));
+        setResponsaveis(responsaveisSnap.docs.map(d => ({ id: d.id, ...d.data() } as Responsavel)).sort((a, b) => (a.nomeCompleto || '').localeCompare(b.nomeCompleto || '')));
+      }).catch(() => toastError('N?o foi poss?vel carregar alunos e respons?veis.'));
+    return () => { ativo = false; };
+  }, [editando, toastError]);
+
   const loadData = async () => {
     try {
-      const [despesaDoc, alunosSnap, responsaveisSnap] = await Promise.all([
-        getDoc(doc(db, 'despesas', id!)),
-        getDocs(collection(db, 'alunos')),
-        getDocs(collection(db, 'responsaveis')),
-      ]);
+      const despesaDoc = await getDoc(doc(db, 'despesas', id!));
       
       if (!despesaDoc.exists()) {
         alert('Despesa não encontrada');
@@ -77,31 +86,12 @@ export function DespesaDetail() {
 
       setDespesa(despesaData);
 
-      // Processar alunos
-      const alunosData: Aluno[] = alunosSnap.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-        dataNascimento: doc.data().dataNascimento?.toDate() || new Date(),
-        criadoEm: doc.data().criadoEm?.toDate() || new Date(),
-        atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
-      } as Aluno));
-      setAlunos(alunosData.sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto)));
-
-      // Processar responsáveis
-      const responsaveisData = responsaveisSnap.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-        criadoEm: doc.data().criadoEm?.toDate() || new Date(),
-        atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
-      })) as Responsavel[];
-      setResponsaveis(responsaveisData.sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto)));
-
-      // Encontrar aluno e responsável atuais
-      const alunoAtual = alunosData.find(a => a.id === despesaData.alunoId);
-      const respAtual = responsaveisData.find(r => r.id === despesaData.responsavelId);
-      
-      if (alunoAtual) setAluno(alunoAtual);
-      if (respAtual) setResponsavel(respAtual);
+      const [alunoDoc, responsavelDoc] = await Promise.all([
+        getDoc(doc(db, 'alunos', despesaData.alunoId)),
+        getDoc(doc(db, 'responsaveis', despesaData.responsavelId)),
+      ]);
+      if (alunoDoc.exists()) setAluno({ id: alunoDoc.id, ...alunoDoc.data() } as Aluno);
+      if (responsavelDoc.exists()) setResponsavel({ id: responsavelDoc.id, ...responsavelDoc.data() } as Responsavel);
 
       // Inicializar formData
       setFormData({
@@ -260,7 +250,7 @@ export function DespesaDetail() {
                 <h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-900">
                   {despesa.titulo || (despesa.tipo === 'adesao' ? 'Adesão' : despesa.tipo === 'mensalidade' ? 'Mensalidade' : despesa.tipo === 'material' ? 'Material didático' : 'Cobrança')}
                 </h1>
-                <p className="mt-1 text-sm text-stone-500">Detalhes da cobrança · {despesa.referencia}</p>
+                <p className="mt-1 text-sm text-stone-500">Detalhes da cobrança</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {editando ? (
@@ -320,30 +310,22 @@ export function DespesaDetail() {
                       </div>
                     )}
                     <div>
-                      <label className={rotulo}>Referência</label>
-                      {editando ? (
-                        <input type="text" value={formData.referencia} onChange={(e) => setFormData({ ...formData, referencia: e.target.value })} required placeholder="Ex: 2027-02" className={campo} />
-                      ) : (
-                        <p className="mt-1 font-medium text-stone-800">{despesa.referencia}</p>
-                      )}
-                    </div>
-                    <div>
                       <p className="text-xs text-stone-500">Situação</p>
                       <span className={`mt-1 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${getStatusColor(situacao)}`}>
                         {{ pago: 'Pago', atrasado: 'Vencido', pendente: 'Pendente', parcial: 'Parcial', cancelado: 'Cancelado' }[situacao]}{situacao === 'parcial' && vencida(despesa) ? ' · vencido' : ''}
                       </span>
                     </div>
                     <div>
-                      <label className={rotulo}>Data de Vencimento</label>
                       {editando ? (
                         <DataNascimento
+                          label="Data de vencimento"
                           value={formData.dataVencimento}
                           onChange={(valor) => setFormData({ ...formData, dataVencimento: valor })}
                           id="data-vencimento-edicao"
                           required={true}
                         />
                       ) : (
-                        <p className="mt-1 font-medium text-stone-800">{despesa.dataVencimento.toLocaleDateString('pt-BR')}</p>
+                        <div><p className="text-xs text-stone-500">Data de vencimento</p><p className="mt-1 font-medium text-stone-800">{despesa.dataVencimento.toLocaleDateString('pt-BR')}</p></div>
                       )}
                     </div>
                     <div>

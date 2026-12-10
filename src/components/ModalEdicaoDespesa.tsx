@@ -1,3 +1,4 @@
+import { DataNascimento } from './DataNascimento';
 import { useState, useEffect } from 'react';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -214,36 +215,8 @@ export function ModalEdicaoDespesa({ despesa, onClose, onSaved }: ModalEdicaoDes
             />
           </div>
 
-          <div>
-            <label className={rotulo}>
-              Data de Vencimento *
-            </label>
-            <input
-              type="date"
-              value={formData.dataVencimento}
-              onChange={(e) =>
-                setFormData({ ...formData, dataVencimento: e.target.value })
-              }
-              required
-              className={campo}
-            />
-          </div>
+          <DataNascimento label="Data de vencimento" value={formData.dataVencimento} onChange={valor => setFormData({ ...formData, dataVencimento: valor })} required />
 
-          <div>
-            <label className={rotulo}>
-              Referência *
-            </label>
-            <input
-              type="text"
-              value={formData.referencia}
-              onChange={(e) =>
-                setFormData({ ...formData, referencia: e.target.value })
-              }
-              required
-              placeholder="Ex: 2027-02 ou ADESAO-2027"
-              className={campo}
-            />
-          </div>
 
           {formData.tipo === 'material' && (
             <div className="sm:col-span-2">

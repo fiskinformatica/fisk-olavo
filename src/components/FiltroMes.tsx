@@ -1,3 +1,4 @@
+import { DataNascimento } from './DataNascimento';
 import { useState } from 'react';
 
 interface FiltroMesProps {
@@ -74,23 +75,9 @@ export function FiltroMes({ value, onChange, anoReferencia, id = 'filtro-mes', l
           })}
         </select>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            type="date"
-            value={dataInicio}
-            onChange={(e) => handleIntervaloChange(e.target.value, dataFim)}
-            placeholder="Data inicial"
-            className={campo}
-            aria-label="Data inicial"
-          />
-          <input
-            type="date"
-            value={dataFim}
-            onChange={(e) => handleIntervaloChange(dataInicio, e.target.value)}
-            placeholder="Data final"
-            className={campo}
-            aria-label="Data final"
-          />
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <DataNascimento label="Data inicial" value={dataInicio} onChange={valor => handleIntervaloChange(valor, dataFim)} />
+          <DataNascimento label="Data final" value={dataFim} onChange={valor => handleIntervaloChange(dataInicio, valor)} />
         </div>
       )}
     </div>

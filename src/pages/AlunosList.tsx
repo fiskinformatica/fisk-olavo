@@ -1,9 +1,9 @@
+import { PaginacaoFirestore } from '../components/PaginacaoFirestore';
+import { usePaginacaoFirestore } from '../hooks/usePaginacaoFirestore';
 import * as mascaraExibicao from '../utils/formatters';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Layout } from '../components/Layout';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from '../lib/firebase';
 import { Aluno } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { desativarAluno, reativarAluno } from '../services/crudService';
@@ -14,36 +14,15 @@ import { Eye, Pencil, UserCheck, UserX } from 'lucide-react';
 
 export function AlunosList() {
   const localizacao = useLocation();
-  const [alunos, setAlunos] = useState<Aluno[]>([]);
-  const [loading, setLoading] = useState(true);
+  const paginacao = usePaginacaoFirestore('alunos');
+  const loading = paginacao.loading;
+  const alunos = paginacao.docs.map(doc => ({ id: doc.id, ...doc.data() } as Aluno));
   const [searchTerm, setSearchTerm] = useState('');
   const [situacao, setSituacao] = useState('ativo');
   const [selecionado, setSelecionado] = useState<Aluno | null>(null);
   const [processando, setProcessando] = useState(false);
   const toast = useToast();
   const { isAdmin } = useAuth();
-
-  const loadAlunos = async () => {
-    try {
-      const snapshot = await getDocs(collection(db, 'alunos'));
-      const data = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        dataNascimento: doc.data().dataNascimento?.toDate() || new Date(),
-        criadoEm: doc.data().criadoEm?.toDate() || new Date(),
-        atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
-      })) as Aluno[];
-      setAlunos(data);
-    } catch (error) {
-      console.error('Erro ao carregar alunos:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadAlunos();
-  }, []);
 
   const handleDelete = async (id: string, ativo: boolean) => {
     if (!isAdmin) {
@@ -56,7 +35,7 @@ export function AlunosList() {
       const resultado = await (ativo ? desativarAluno(id) : reativarAluno(id));
       if (!resultado.sucesso) throw new Error(resultado.mensagem);
       toast.success(resultado.mensagem);
-      await loadAlunos();
+      paginacao.invalidar();
     } catch (error) {
       console.error('Erro ao alterar aluno:', error);
       toast.error('Não foi possível alterar o aluno.');
@@ -67,6 +46,7 @@ export function AlunosList() {
     a.nomeCompleto.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (a.cpf || '').includes(searchTerm)
   ));
+
 
   return (
     <Layout>
@@ -89,9 +69,10 @@ export function AlunosList() {
       <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white">
         <div className="p-4 border-b border-stone-100">
           <label className="mb-3 flex flex-wrap items-center gap-3 text-sm font-medium text-neutral-700">Situação <select value={situacao} onChange={e => setSituacao(e.target.value)}><option value="ativo">Ativos</option><option value="inativo">Inativos</option><option value="arquivado">Arquivados</option><option value="todos">Todos</option></select></label>
+          <p className="mb-2 text-xs text-stone-500">Os filtros de situação e busca se aplicam somente à página atual. A ordem segue o identificador do registro.</p>
           <input
             type="text"
-            placeholder="Buscar por nome ou CPF..."
+            placeholder="Buscar por nome ou CPF nesta página..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
@@ -105,7 +86,7 @@ export function AlunosList() {
         ) : filteredAlunos.length === 0 ? (
           <div className="p-8 text-center">
             <div className="text-lg text-gray-600">
-              {searchTerm ? 'Nenhum aluno encontrado' : 'Nenhum aluno cadastrado'}
+              {searchTerm ? 'Nenhum aluno encontrado nesta p?gina' : 'Nenhum aluno nesta p?gina'}
             </div>
           </div>
         ) : (
@@ -164,6 +145,8 @@ export function AlunosList() {
             </table>
           </div>
         )}
+        {paginacao.erro && <p role="alert" className="p-4 text-sm text-red-700">{paginacao.erro}</p>}
+        {!loading && <PaginacaoFirestore pagina={paginacao.pagina} quantidade={paginacao.docs.length} temProxima={paginacao.proxima} anterior={paginacao.anterior} proxima={paginacao.proximaPagina} />}
       </div>
       <ModalConfirmacao isOpen={!!selecionado} onClose={() => setSelecionado(null)} onConfirm={() => selecionado?.id && void handleDelete(selecionado.id, selecionado.status !== 'inativo')} titulo={selecionado?.status === 'inativo' ? 'Reativar aluno' : 'Inativar aluno'} mensagem={`${selecionado?.status === 'inativo' ? 'Reativar' : 'Inativar'} ${selecionado?.nomeCompleto || ''}? As cobranças e o histórico serão preservados.`} loading={processando} />
     </Layout>

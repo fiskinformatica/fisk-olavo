@@ -1,3 +1,4 @@
+import { DataNascimento } from './DataNascimento';
 import { useState } from 'react';
 import { Despesa } from '../types';
 import { atualizarDespesa } from '../services/crudService';
@@ -30,7 +31,7 @@ export function ModalEditarCobranca({ despesa, onClose, onSaved }: { despesa: De
   };
   return <Dialog titulo={despesa.tipo === 'material' ? 'Editar material' : 'Editar cobrança'} onClose={onClose} busy={salvando} largura="max-w-lg"><form onSubmit={salvar} className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
     <label className="block text-sm font-medium text-stone-700">Título<input value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={120} required className={campo} /></label>
-    <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-medium text-stone-700">Valor<input type="number" min="0.01" step="0.01" value={valor} onChange={e => setValor(e.target.value)} required className={campo} /></label><label className="block text-sm font-medium text-stone-700">Vencimento<input type="date" value={data} onChange={e => setData(e.target.value)} required className={campo} /></label></div>
+    <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-medium text-stone-700">Valor<input type="number" min="0.01" step="0.01" value={valor} onChange={e => setValor(e.target.value)} required className={campo} /></label><DataNascimento label="Vencimento" value={data} onChange={setData} required /></div>
     <p className="text-xs text-stone-500">Recebido: {(pagoCentavos(despesa) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
     <label className="block text-sm font-medium text-stone-700">Observação <span className="text-xs font-normal text-stone-400">(opcional)</span><textarea value={observacoes} onChange={e => setObservacoes(e.target.value)} maxLength={material ? 150 : undefined} rows={3} className={campo} />{material && <span className="mt-1 block text-right text-xs text-stone-400">{observacoes.length}/150</span>}</label>
     {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}

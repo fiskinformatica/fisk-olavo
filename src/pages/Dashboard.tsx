@@ -40,7 +40,7 @@ export function Dashboard() {
     }).finally(() => setLoading(false));
   }, [versao]);
   
-  const periodo = despesas.filter(d => d.referencia === competencia);
+  const periodo = despesas.filter(d => dataSaoPaulo(d.dataVencimento).slice(0, 7) === competencia);
   const previsto = periodo.reduce((s, d) => s + centavos(d.valor), 0);
   const recebido = periodo.reduce((s, d) => s + pagoCentavos(d), 0);
   const aberto = periodo.reduce((s, d) => s + saldoCentavos(d), 0);
@@ -158,7 +158,7 @@ export function Dashboard() {
                     <tr key={d.id} className="hover:bg-stone-50/70">
                       <td className="px-5 py-3.5">
                         <Link className="font-medium text-stone-800 hover:text-fisk-700" to={`/financeiro/despesas/${d.id}`}>
-                          {d.titulo || 'Mensalidade'} · {d.referencia}
+                          {d.titulo || 'Mensalidade'}
                         </Link>
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-stone-600">

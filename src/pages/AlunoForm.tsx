@@ -37,7 +37,7 @@ export function AlunoForm() {
         criadoEm: doc.data().criadoEm?.toDate() || new Date(),
         atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
       })) as Responsavel[];
-      setResponsaveis(data.filter(responsavel => responsavel.ativo !== false && !responsavel.excluido));
+      setResponsaveis(data.filter(responsavel => responsavel.ativo !== false && !responsavel.excluido).sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR')));
     } catch (error) {
       console.error('Erro ao carregar responsáveis:', error);
     }

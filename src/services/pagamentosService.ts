@@ -222,7 +222,7 @@ export async function calcularEstatisticasFinanceiras(
     let quantidadeVencidas = 0;
     snapshot.forEach(doc => {
       const data = doc.data();
-      if (data.excluido || data.status === 'cancelado' || (mesReferencia && !String(data.referencia || '').endsWith(`-${mesReferencia}`))) return;
+      if (data.excluido || data.status === 'cancelado' || (mesReferencia && data.dataVencimento?.toDate() && dataSaoPaulo(data.dataVencimento.toDate()).slice(5, 7) !== mesReferencia)) return;
       const vencimento = data.dataVencimento?.toDate();
       if (!vencimento) throw new Error('Cobrança sem vencimento válido; revise os dados financeiros.');
       const despesa = { ...data, dataVencimento: vencimento } as Despesa;

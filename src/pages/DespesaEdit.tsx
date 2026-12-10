@@ -1,3 +1,4 @@
+import { DataNascimento } from '../components/DataNascimento';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
@@ -111,8 +112,8 @@ export function DespesaEdit() {
         atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
       })) as Responsavel[];
 
-      setAlunos(alunosData);
-      setResponsaveis(responsaveisData);
+      setAlunos(alunosData.sort((a, b) => (a.nomeCompleto || '').localeCompare(b.nomeCompleto || '', 'pt-BR')));
+      setResponsaveis(responsaveisData.sort((a, b) => (a.nomeCompleto || '').localeCompare(b.nomeCompleto || '', 'pt-BR')));
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
       toast.error('Erro ao carregar dados da despesa');
@@ -199,7 +200,7 @@ export function DespesaEdit() {
             <h1 className="text-2xl font-bold text-neutral-900">Editar Despesa</h1>
           </div>
           <p className="text-neutral-600 text-sm">
-            Atualize os dados da despesa {despesa.referencia}
+            Atualize os dados da despesa
           </p>
         </div>
 
@@ -288,36 +289,8 @@ export function DespesaEdit() {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">
-                  Data de Vencimento *
-                </label>
-                <input
-                  type="date"
-                  value={formData.dataVencimento}
-                  onChange={(e) =>
-                    setFormData({ ...formData, dataVencimento: e.target.value })
-                  }
-                  required
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                />
-              </div>
+              <DataNascimento label="Data de vencimento" value={formData.dataVencimento} onChange={valor => setFormData({ ...formData, dataVencimento: valor })} required />
 
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-neutral-700 mb-2">
-                  Referência *
-                </label>
-                <input
-                  type="text"
-                  value={formData.referencia}
-                  onChange={(e) =>
-                    setFormData({ ...formData, referencia: e.target.value })
-                  }
-                  required
-                  placeholder="Ex: 2027-02 ou ADESAO-2027"
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-                />
-              </div>
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-neutral-700 mb-2">

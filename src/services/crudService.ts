@@ -1,3 +1,4 @@
+import { classeCobranca } from '../utils/classificacaoCobranca';
 import { 
   doc, 
   updateDoc, 
@@ -202,6 +203,7 @@ export async function atualizarDespesa(
       void _status; void _pago; void _data; void _metodo;
       transaction.update(ref, {
         ...campos, valor: valorCentavos / 100,
+        classeCobranca: classeCobranca({ tipo: atual.tipo, titulo: dados.titulo ?? atual.titulo }),
         ...(atual.status === 'pago' && valorCentavos > pago ? { status: 'pendente', valorPago: pago / 100, dataPagamento: null, metodoPagamento: null } : {}),
         ...(dados.dataVencimento ? { dataVencimento: Timestamp.fromDate(dados.dataVencimento) } : {}),
         atualizadoEm: Timestamp.now(), atualizadoPor: auth.currentUser!.uid,

@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react';
+import { classeCobranca } from '../utils/classificacaoCobranca';
+import { useEffect, useState } from 'react';
 import { Layout } from '../components/Layout';
 import { collection, getDocs, addDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -256,6 +257,7 @@ export function PesquisaFinanceira() {
 
         await addDoc(collection(db, 'despesas'), {
           ...novaDespesa,
+          classeCobranca: classeCobranca(novaDespesa),
           dataVencimento: Timestamp.fromDate(novaDespesa.dataVencimento),
           criadoEm: Timestamp.now(),
           atualizadoEm: Timestamp.now(),
@@ -556,7 +558,6 @@ export function PesquisaFinanceira() {
                           <thead className="bg-gray-50">
                             <tr>
                               <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Tipo</th>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Referência</th>
                               <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Vencimento</th>
                               <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Valor</th>
                               <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Status</th>
@@ -567,7 +568,6 @@ export function PesquisaFinanceira() {
                             {linha.despesas.map((despesa) => (
                               <tr key={despesa.id} className="hover:bg-gray-50">
                                 <td className="px-4 py-2 text-sm text-gray-900">{getTipoText(despesa.tipo)}</td>
-                                <td className="px-4 py-2 text-sm text-gray-500">{despesa.referencia}</td>
                                 <td className="px-4 py-2 text-sm text-gray-500">
                                   <div className="flex items-center gap-1">
                                     <Calendar size={14} />

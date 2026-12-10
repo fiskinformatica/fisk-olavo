@@ -84,7 +84,7 @@ export async function gerarDespesasAluno(
     const criada = await runTransaction(db, async transaction => {
       const snap = await transaction.get(adesaoRef);
       if (snap.exists()) return false;
-      transaction.set(adesaoRef, { alunoId, responsavelId, tipo: 'adesao', titulo: 'Adesão', valor: config.valorAdesao, dataVencimento: Timestamp.fromDate(dataVencimentoAdesao || new Date(`${anoLetivo}-01-10T12:00:00-03:00`)), referencia: `ADESAO-${anoLetivo}`, anoLetivo, status: 'pendente', criadoEm: Timestamp.now(), atualizadoEm: Timestamp.now(), criadoPor: usuarioId });
+      transaction.set(adesaoRef, { alunoId, responsavelId, tipo: 'adesao', classeCobranca: 'cobranca', titulo: 'Adesão', valor: config.valorAdesao, dataVencimento: Timestamp.fromDate(dataVencimentoAdesao || new Date(`${anoLetivo}-01-10T12:00:00-03:00`)), referencia: `ADESAO-${anoLetivo}`, anoLetivo, status: 'pendente', criadoEm: Timestamp.now(), atualizadoEm: Timestamp.now(), criadoPor: usuarioId });
       return true;
     });
     return { sucesso: true, mensagem: `${resultado.mensagem} ${criada ? 'Adesão criada.' : 'Adesão já existente.'}`, despesasCriadas: resultado.mensalidadesCriadas + Number(criada) };
@@ -169,7 +169,7 @@ export async function criarMensalidadesLote(
         const dia = Math.min(diaVencimento, new Date(Number(anoLetivo), Number(mes), 0).getDate());
         const dataVencimento = vencimentoEspecifico || new Date(`${anoLetivo}-${mes}-${String(dia).padStart(2, '0')}T12:00:00-03:00`);
         transaction.set(refs[i], {
-          alunoId, responsavelId, tipo: 'mensalidade', titulo: 'Mensalidade',
+          alunoId, responsavelId, tipo: 'mensalidade', classeCobranca: 'cobranca', titulo: 'Mensalidade',
           valor: valorCentavos / 100, valorPago: 0, dataVencimento: Timestamp.fromDate(dataVencimento),
           referencia: `${anoLetivo}-${mes}`, anoLetivo, status: 'pendente',
           criadoEm: Timestamp.now(), atualizadoEm: Timestamp.now(), criadoPor: usuarioId, observacoes: observacoes || '',
@@ -211,7 +211,7 @@ export async function criarMateriaisLote(
           if (!existente || existente.alunoId !== alunoId || existente.responsavelId !== responsavelId || existente.valor !== centavos / 100 || existente.titulo !== nome || (existente.observacoes || '') !== observacoes.trim() || existente.dataVencimento?.toMillis() !== vencimento.getTime()) throw new Error('Esta operação já existe com dados diferentes.');
           return;
         }
-        transaction.set(refs[i], { alunoId, responsavelId, tipo: 'material', titulo: nome, operacaoId, valor: centavos / 100, valorPago: 0, dataVencimento: Timestamp.fromDate(vencimento), referencia: `${ano}-${mes}`, anoLetivo: ano, status: 'pendente', criadoEm: Timestamp.now(), atualizadoEm: Timestamp.now(), criadoPor: usuarioId, observacoes: observacoes.trim() });
+        transaction.set(refs[i], { alunoId, responsavelId, tipo: 'material', classeCobranca: 'material', titulo: nome, operacaoId, valor: centavos / 100, valorPago: 0, dataVencimento: Timestamp.fromDate(vencimento), referencia: `${ano}-${mes}`, anoLetivo: ano, status: 'pendente', criadoEm: Timestamp.now(), atualizadoEm: Timestamp.now(), criadoPor: usuarioId, observacoes: observacoes.trim() });
         novas++;
       });
       return novas;

@@ -20,7 +20,7 @@ interface UseDespesasConsolidadasReturn {
 }
 
 /**
- * Hook para buscar e consolidar despesas de todos os alunos de um responsÃ¡vel
+ * Hook para buscar e consolidar despesas de todos os alunos de um responsável
  * Ãštil para dashboards financeiros consolidados
  */
 export function useDespesasConsolidadas(
@@ -52,7 +52,7 @@ export function useDespesasConsolidadas(
       setLoading(true);
       setError(null);
 
-      // 1. Buscar todos os alunos do responsÃ¡vel
+      // 1. Buscar todos os alunos do responsável
       const alunosQuery = query(
         collection(db, 'alunos'),
         where('responsavelId', '==', responsavelId)

@@ -84,7 +84,7 @@ export function GestaoIntegrada() {
         criadoEm: doc.data().criadoEm?.toDate() || new Date(),
         atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
       })) as Responsavel[];
-      setResponsaveis(data);
+      setResponsaveis(data.sort((a, b) => (a.nomeCompleto || '').localeCompare(b.nomeCompleto || '', 'pt-BR')));
     } catch (error) {
       console.error('Erro ao carregar responsáveis:', error);
     }
@@ -591,7 +591,7 @@ export function GestaoIntegrada() {
                           <div className="flex items-center justify-between">
                             <div>
                               <span className="font-semibold text-neutral-900">{item.mes}/{alunoData.anoLetivo}</span>
-                              <span className="text-neutral-500 text-xs ml-2">({item.referencia})</span>
+                              
                             </div>
                             <div className="text-right">
                               <div className="font-bold text-neutral-900">

@@ -1,3 +1,4 @@
+import { DataNascimento } from '../components/DataNascimento';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -6,7 +7,6 @@ import { db } from '../lib/firebase';
 import { Despesa, MetodoPagamento, Aluno, Responsavel } from '../types';
 import { registrarPagamento } from '../services/pagamentosService';
 import { useAuth } from '../contexts/AuthContext';
-import { dataSaoPaulo } from '../utils/financeiro';
 
 export function PagamentoDespesa() {
   const { id } = useParams();
@@ -184,10 +184,6 @@ export function PagamentoDespesa() {
                 </p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Referência</p>
-                <p className="mt-1 text-sm text-gray-900">{despesa.referencia}</p>
-              </div>
-              <div>
                 <p className="text-sm font-medium text-gray-500">Valor Total</p>
                 <p className="mt-1 text-sm text-gray-900">R$ {despesa.valor.toFixed(2)}</p>
               </div>
@@ -248,21 +244,7 @@ export function PagamentoDespesa() {
                 </select>
               </div>
 
-              <div>
-                <label htmlFor="dataPagamento" className="block text-sm font-medium text-gray-700">
-                  Data do Pagamento *
-                </label>
-                <input
-                  type="date"
-                  id="dataPagamento"
-                  name="dataPagamento"
-                  max={dataSaoPaulo(new Date())}
-                  value={formData.dataPagamento}
-                  onChange={handleChange}
-                  required
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-fisk-500 focus:border-fisk-500"
-                />
-              </div>
+              <DataNascimento label="Data do pagamento" value={formData.dataPagamento} onChange={valor => setFormData({ ...formData, dataPagamento: valor })} required />
 
               <div>
                 <label htmlFor="observacoes" className="block text-sm font-medium text-gray-700">

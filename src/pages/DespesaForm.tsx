@@ -1,3 +1,5 @@
+import { classeCobranca } from '../utils/classificacaoCobranca';
+import { DataNascimento } from '../components/DataNascimento';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -39,7 +41,7 @@ export function DespesaForm() {
         criadoEm: doc.data().criadoEm?.toDate() || new Date(),
         atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
       })) as Aluno[];
-      setAlunos(alunosData);
+      setAlunos(alunosData.sort((a, b) => (a.nomeCompleto || '').localeCompare(b.nomeCompleto || '', 'pt-BR')));
 
       const respSnap = await getDocs(collection(db, 'responsaveis'));
       const respData = respSnap.docs.map(doc => ({
@@ -48,7 +50,7 @@ export function DespesaForm() {
         criadoEm: doc.data().criadoEm?.toDate() || new Date(),
         atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
       })) as Responsavel[];
-      setResponsaveis(respData);
+      setResponsaveis(respData.sort((a, b) => (a.nomeCompleto || '').localeCompare(b.nomeCompleto || '', 'pt-BR')));
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
     }
@@ -87,6 +89,7 @@ export function DespesaForm() {
         responsavelId: formData.responsavelId,
         alunoId: formData.alunoId,
         tipo: formData.tipo,
+        classeCobranca: classeCobranca({ tipo: formData.tipo }),
         valor,
         dataVencimento: Timestamp.fromDate(new Date(formData.dataVencimento)),
         referencia: formData.referencia,
@@ -192,20 +195,7 @@ export function DespesaForm() {
               />
             </div>
 
-            <div>
-              <label htmlFor="dataVencimento" className="block text-sm font-medium text-gray-700">
-                Data de Vencimento *
-              </label>
-              <input
-                type="date"
-                id="dataVencimento"
-                name="dataVencimento"
-                value={formData.dataVencimento}
-                onChange={handleChange}
-                required
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-fisk-500 focus:border-fisk-500"
-              />
-            </div>
+            <DataNascimento label="Data de vencimento" value={formData.dataVencimento} onChange={valor => setFormData({ ...formData, dataVencimento: valor })} required />
 
             <div>
               <label htmlFor="referencia" className="block text-sm font-medium text-gray-700">

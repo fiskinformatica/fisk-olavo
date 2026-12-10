@@ -1,9 +1,9 @@
+import { PaginacaoFirestore } from '../components/PaginacaoFirestore';
+import { usePaginacaoFirestore } from '../hooks/usePaginacaoFirestore';
 import * as mascaraExibicao from '../utils/formatters';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from '../lib/firebase';
 import { Responsavel } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { definirAtividadeResponsavel } from '../services/crudService';
@@ -13,35 +13,15 @@ import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
 import { Eye, Pencil, UserCheck, UserX } from 'lucide-react';
 
 export function ResponsaveisList() {
-  const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
-  const [loading, setLoading] = useState(true);
+  const paginacao = usePaginacaoFirestore('responsaveis');
+  const loading = paginacao.loading;
+  const responsaveis = paginacao.docs.map(doc => ({ id: doc.id, ...doc.data() } as Responsavel));
   const [searchTerm, setSearchTerm] = useState('');
   const [situacao, setSituacao] = useState('ativo');
   const [selecionado, setSelecionado] = useState<Responsavel | null>(null);
   const [processando, setProcessando] = useState(false);
   const toast = useToast();
   const { isAdmin } = useAuth();
-
-  const loadResponsaveis = async () => {
-    try {
-      const snapshot = await getDocs(collection(db, 'responsaveis'));
-      const data = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        criadoEm: doc.data().criadoEm?.toDate() || new Date(),
-        atualizadoEm: doc.data().atualizadoEm?.toDate() || new Date(),
-      })) as Responsavel[];
-      setResponsaveis(data);
-    } catch (error) {
-      console.error('Erro ao carregar responsáveis:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadResponsaveis();
-  }, []);
 
   const handleAlterar = async () => {
     if (!selecionado?.id || processando) return;
@@ -50,7 +30,7 @@ export function ResponsaveisList() {
       const resultado = await definirAtividadeResponsavel(selecionado.id, selecionado.ativo === false);
       if (!resultado.sucesso) { toast.error(resultado.mensagem); return; }
       toast.success(resultado.mensagem);
-      await loadResponsaveis();
+      paginacao.invalidar();
     } catch (error) {
       console.error('Erro ao alterar responsável:', error);
       toast.error('Não foi possível alterar o responsável.');
@@ -61,6 +41,7 @@ export function ResponsaveisList() {
     r.nomeCompleto.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (r.cpf || '').includes(searchTerm)
   ));
+
 
   return (
     <Layout>
@@ -83,9 +64,10 @@ export function ResponsaveisList() {
       <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white">
         <div className="p-4 border-b border-stone-100">
           <label className="mb-3 flex flex-wrap items-center gap-3 text-sm font-medium text-neutral-700">Situação <select value={situacao} onChange={e => setSituacao(e.target.value)}><option value="ativo">Ativos</option><option value="inativo">Inativos</option><option value="todos">Todos</option></select></label>
+          <p className="mb-2 text-xs text-stone-500">Os filtros de situação e busca se aplicam somente à página atual. A ordem segue o identificador do registro.</p>
           <input
             type="text"
-            placeholder="Buscar por nome ou CPF..."
+            placeholder="Buscar por nome ou CPF nesta página..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
@@ -162,6 +144,8 @@ export function ResponsaveisList() {
             </table>
           </div>
         )}
+        {paginacao.erro && <p role="alert" className="p-4 text-sm text-red-700">{paginacao.erro}</p>}
+        {!loading && <PaginacaoFirestore pagina={paginacao.pagina} quantidade={paginacao.docs.length} temProxima={paginacao.proxima} anterior={paginacao.anterior} proxima={paginacao.proximaPagina} />}
       </div>
       <ModalConfirmacao isOpen={!!selecionado} onClose={() => setSelecionado(null)} onConfirm={() => void handleAlterar()} loading={processando} titulo={selecionado?.ativo === false ? 'Reativar responsável' : 'Inativar responsável'} mensagem={`${selecionado?.ativo === false ? 'Reativar' : 'Inativar'} ${selecionado?.nomeCompleto || ''}? Os alunos e o histórico financeiro serão preservados.`} />
     </Layout>
