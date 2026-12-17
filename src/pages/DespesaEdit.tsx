@@ -26,7 +26,6 @@ export function DespesaEdit() {
     tipo: 'mensalidade' as 'mensalidade' | 'material' | 'adesao' | 'outra',
     valor: '',
     dataVencimento: '',
-    referencia: '',
     observacoes: '',
     status: 'pendente' as 'pendente' | 'pago' | 'atrasado' | 'cancelado',
   });
@@ -77,7 +76,6 @@ export function DespesaEdit() {
         tipo: despesaData.tipo || 'mensalidade',
         valor: despesaData.valor?.toString() || '',
         dataVencimento: dataVencFormatted,
-        referencia: despesaData.referencia || '',
         observacoes: despesaData.observacoes || '',
         status: despesaData.status || 'pendente',
       });
@@ -134,7 +132,6 @@ export function DespesaEdit() {
         tipo: formData.tipo,
         valor: parseFloat(formData.valor),
         dataVencimento: new Date(`${formData.dataVencimento}T12:00:00-03:00`),
-        referencia: formData.referencia,
         observacoes: formData.observacoes,
       });
 
@@ -219,7 +216,7 @@ export function DespesaEdit() {
                   className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
                 >
                   <option value="">Selecione um aluno</option>
-                  {alunos.map((aluno) => (
+                  {[...alunos].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((aluno) => (
                     <option key={aluno.id} value={aluno.id}>
                       {aluno.nomeCompleto}
                     </option>
@@ -240,7 +237,7 @@ export function DespesaEdit() {
                   className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
                 >
                   <option value="">Selecione um responsável</option>
-                  {responsaveis.map((resp) => (
+                  {[...responsaveis].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((resp) => (
                     <option key={resp.id} value={resp.id}>
                       {resp.nomeCompleto}
                     </option>
@@ -263,9 +260,9 @@ export function DespesaEdit() {
                   required
                   className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
                 >
-                  <option value="mensalidade">Mensalidade</option>
-                  <option value="material">Material didático</option>
                   <option value="adesao">Adesão</option>
+                  <option value="material">Material didático</option>
+                  <option value="mensalidade">Mensalidade</option>
                   <option value="outra">Outra</option>
                 </select>
               </div>

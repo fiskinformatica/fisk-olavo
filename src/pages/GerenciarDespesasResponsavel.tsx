@@ -1,3 +1,5 @@
+import { Tabela } from '../components/ui/Tabela';
+import { useOrdenacao } from '../hooks/useOrdenacao';
 import { classeCobranca } from '../utils/classificacaoCobranca';
 import { DataNascimento } from '../components/DataNascimento';
 import * as mascaraExibicao from '../utils/formatters';
@@ -12,26 +14,20 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { ArrowLeft, Plus, DollarSign, Calendar, AlertCircle, CheckCircle, Clock, User } from 'lucide-react';
 
-const MESES = [
-  { value: '01', label: 'Janeiro' },
-  { value: '02', label: 'Fevereiro' },
-  { value: '03', label: 'Março' },
-  { value: '04', label: 'Abril' },
-  { value: '05', label: 'Maio' },
-  { value: '06', label: 'Junho' },
-  { value: '07', label: 'Julho' },
-  { value: '08', label: 'Agosto' },
-  { value: '09', label: 'Setembro' },
-  { value: '10', label: 'Outubro' },
-  { value: '11', label: 'Novembro' },
-  { value: '12', label: 'Dezembro' },
-];
 
 interface DespesaComAluno extends Despesa {
   nomeAluno?: string;
 }
 
 export function GerenciarDespesasResponsavel() {
+  const ordemDespesaComAluno = useOrdenacao<DespesaComAluno>({
+    'Aluno': d => d.nomeAluno,
+    'Tipo': d => d.tipo,
+    'Vencimento': d => d.dataVencimento,
+    'Valor': d => d.valor,
+    'Status': d => d.status,
+  });
+
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -46,7 +42,6 @@ export function GerenciarDespesasResponsavel() {
   const [tipoDespesa, setTipoDespesa] = useState<TipoDespesa>('mensalidade');
   const [valor, setValor] = useState('');
   const [dataVencimento, setDataVencimento] = useState('');
-  const [mesReferencia, setMesReferencia] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -146,7 +141,7 @@ export function GerenciarDespesasResponsavel() {
 
       if (tipoDespesa === 'mensalidade') {
         const data = new Date(`${dataVencimento}T12:00:00-03:00`);
-        const resultado = await criarMensalidadesLote(aluno.id!, responsavel.id!, [mesReferencia], valorNumber, Number(dataVencimento.slice(-2)), aluno.anoLetivo, user.uid, data, observacoes);
+        const resultado = await criarMensalidadesLote(aluno.id!, responsavel.id!, [dataVencimento.slice(5, 7)], valorNumber, Number(dataVencimento.slice(-2)), aluno.anoLetivo, user.uid, data, observacoes);
         if (!resultado.sucesso) { showToast(resultado.mensagem, 'error'); return; }
         showToast(resultado.mensagem, 'success'); setShowModal(false); resetForm(); void loadData(); return;
       }
@@ -198,7 +193,6 @@ export function GerenciarDespesasResponsavel() {
     setTipoDespesa('mensalidade');
     setValor('');
     setDataVencimento('');
-    setMesReferencia('');
     setObservacoes('');
   };
 
@@ -378,31 +372,21 @@ export function GerenciarDespesasResponsavel() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <Tabela larguras={[210, 165, 146, 150, 124, 165]} className="divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Aluno
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Tipo
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Vencimento
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Valor
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  {ordemDespesaComAluno.cabecalho('Aluno', 'px-6 py-3 text-left text-xs font-medium text-gray-500')}
+                  {ordemDespesaComAluno.cabecalho('Tipo', 'px-6 py-3 text-left text-xs font-medium text-gray-500')}
+                  {ordemDespesaComAluno.cabecalho('Vencimento', 'px-6 py-3 text-left text-xs font-medium text-gray-500')}
+                  {ordemDespesaComAluno.cabecalho('Valor', 'px-6 py-3 text-xs font-medium text-gray-500 text-right')}
+                  {ordemDespesaComAluno.cabecalho('Status', 'px-6 py-3 text-left text-xs font-medium text-gray-500')}
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500">
                     Ações
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {despesas.map((despesa) => (
+                {ordemDespesaComAluno.ordenar(despesas).map((despesa) => (
                   <tr key={despesa.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">{despesa.nomeAluno}</div>
@@ -416,7 +400,7 @@ export function GerenciarDespesasResponsavel() {
                         {formatDate(despesa.dataVencimento)}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4 whitespace-nowrap text-right tabular-nums">
                       <div className="text-sm font-medium text-gray-900">{formatCurrency(despesa.valor)}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -438,7 +422,7 @@ export function GerenciarDespesasResponsavel() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Tabela>
           </div>
         )}
       </div>
@@ -463,7 +447,7 @@ export function GerenciarDespesasResponsavel() {
                   required
                 >
                   <option value="">Selecione um aluno</option>
-                  {alunos.map((aluno) => (
+                  {[...alunos].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((aluno) => (
                     <option key={aluno.id} value={aluno.id}>
                       {mascaraExibicao.capitalizarPalavrasLongas(aluno.nomeCompleto || '')}
                     </option>
@@ -481,32 +465,12 @@ export function GerenciarDespesasResponsavel() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
                   required
                 >
-                  <option value="mensalidade">Mensalidade</option>
                   <option value="adesao">Adesão</option>
+                  <option value="mensalidade">Mensalidade</option>
                   <option value="outra">Outra</option>
                 </select>
               </div>
 
-              {tipoDespesa === 'mensalidade' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Mês da cobrança
-                  </label>
-                  <select
-                    value={mesReferencia}
-                    onChange={(e) => setMesReferencia(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
-                    required
-                  >
-                    <option value="">Selecione o mês</option>
-                    {MESES.map((mes) => (
-                      <option key={mes.value} value={mes.value}>
-                        {mes.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">

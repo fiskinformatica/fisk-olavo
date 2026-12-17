@@ -1,3 +1,4 @@
+import { situacaoAposEdicao } from '../utils/financeiro';
 import { classeCobranca } from '../utils/classificacaoCobranca';
 import { 
   doc, 
@@ -196,18 +197,19 @@ export async function atualizarDespesa(
       const pago = Math.round((atual.valorPago ?? (atual.status === 'pago' ? atual.valor : 0)) * 100);
       if (atual.excluido || atual.status === 'cancelado') throw new Error('Não é possível editar uma cobrança cancelada ou excluída.');
       if (!Number.isSafeInteger(valorCentavos) || valorCentavos <= 0 || Math.abs(valor * 100 - valorCentavos) > 0.000001 || valorCentavos < pago) throw new Error('O valor deve ser positivo e não pode ser menor que o valor recebido.');
+      if (dados.anoLetivo !== undefined && !/^[1-9]\d{3}$/.test(dados.anoLetivo)) throw new Error('Informe um ano letivo de quatro dígitos.');
       if (dados.status && dados.status !== atual.status) throw new Error('Use o registro de pagamento ou cancelamento para alterar a situação.');
       if (pago > 0 && ((dados.alunoId && dados.alunoId !== atual.alunoId) || (dados.responsavelId && dados.responsavelId !== atual.responsavelId))) throw new Error('Não é possível transferir uma cobrança com pagamentos.');
-      if (atual.tipo === 'mensalidade' && ((dados.alunoId && dados.alunoId !== atual.alunoId) || (dados.tipo && dados.tipo !== atual.tipo) || (dados.referencia && dados.referencia !== atual.referencia))) throw new Error('Não é possível alterar aluno, categoria ou competência de uma mensalidade existente.');
+      if (atual.tipo === 'mensalidade' && ((dados.alunoId && dados.alunoId !== atual.alunoId) || (dados.tipo && dados.tipo !== atual.tipo) || (dados.referencia && dados.referencia !== atual.referencia))) throw new Error('Não é possível alterar a identificação desta mensalidade.');
       const { status: _status, valorPago: _pago, dataPagamento: _data, metodoPagamento: _metodo, ...campos } = dados;
       void _status; void _pago; void _data; void _metodo;
       transaction.update(ref, {
         ...campos, valor: valorCentavos / 100,
+        ...situacaoAposEdicao(atual as Despesa, valorCentavos),
         classeCobranca: classeCobranca({ tipo: atual.tipo, titulo: dados.titulo ?? atual.titulo }),
-        ...(atual.status === 'pago' && valorCentavos > pago ? { status: 'pendente', valorPago: pago / 100, dataPagamento: null, metodoPagamento: null } : {}),
         ...(dados.dataVencimento ? { dataVencimento: Timestamp.fromDate(dados.dataVencimento) } : {}),
         atualizadoEm: Timestamp.now(), atualizadoPor: auth.currentUser!.uid,
-        historicoAlteracoes: arrayUnion({ alteradoEm: Timestamp.now(), alteradoPor: auth.currentUser!.uid, valorAnterior: atual.valor, vencimentoAnterior: atual.dataVencimento ?? null, observacoesAnteriores: atual.observacoes || '' }),
+        historicoAlteracoes: arrayUnion({ alteradoEm: Timestamp.now(), alteradoPor: auth.currentUser!.uid, anoLetivoAnterior: atual.anoLetivo ?? null, tituloAnterior: atual.titulo ?? null, valorAnterior: atual.valor, vencimentoAnterior: atual.dataVencimento ?? null, observacoesAnteriores: atual.observacoes || '' }),
       });
     });
     return { sucesso: true, mensagem: 'Cobrança atualizada com sucesso.' };

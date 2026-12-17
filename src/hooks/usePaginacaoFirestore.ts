@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type DocumentData, type QueryDocumentSnapshot } from 'firebase/firestore';
+import { collection, getDocs, type DocumentData, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { buscarPaginaFirestore } from '../services/paginacaoFirestore';
 
@@ -7,7 +7,7 @@ const MAX_PAGINAS = 5;
 type Pagina = { docs: QueryDocumentSnapshot<DocumentData>[]; proxima: boolean };
 
 /** Ordena por ID para incluir também documentos legados sem campos opcionais. */
-export function usePaginacaoFirestore(colecao: string) {
+export function usePaginacaoFirestore(colecao: string, carregarTodos = false) {
   const [pagina, setPagina] = useState(0);
   const [dados, setDados] = useState<Pagina>({ docs: [], proxima: false });
   const [loading, setLoading] = useState(true);
@@ -25,6 +25,12 @@ export function usePaginacaoFirestore(colecao: string) {
     async function carregar() {
       setLoading(true); setErro('');
       try {
+        // A ordenação local inclui campos opcionais ausentes nos cadastros antigos.
+        if (carregarTodos) {
+          const resultado = await getDocs(collection(db, colecao));
+          if (ativa) setDados({ docs: resultado.docs, proxima: false });
+          return;
+        }
         let resultado = cache.current.get(pagina);
         if (!resultado) {
           const cursor = pagina > 0 ? cursores.current.get(pagina) : undefined;
@@ -44,7 +50,7 @@ export function usePaginacaoFirestore(colecao: string) {
     }
     void carregar();
     return () => { ativa = false; };
-  }, [colecao, pagina, revisao]);
+  }, [colecao, pagina, revisao, carregarTodos]);
 
   return { ...dados, pagina, loading, erro, invalidar,
     anterior: () => setPagina(p => Math.max(0, p - 1)),

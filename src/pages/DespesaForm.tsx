@@ -22,7 +22,6 @@ export function DespesaForm() {
     tipo: '' as TipoDespesa | '',
     valor: '',
     dataVencimento: new Date().toISOString().split('T')[0],
-    referencia: '',
     anoLetivo: '2027',
     observacoes: '',
   });
@@ -92,7 +91,7 @@ export function DespesaForm() {
         classeCobranca: classeCobranca({ tipo: formData.tipo }),
         valor,
         dataVencimento: Timestamp.fromDate(new Date(formData.dataVencimento)),
-        referencia: formData.referencia,
+        referencia: formData.dataVencimento.slice(0, 7),
         anoLetivo: formData.anoLetivo,
         status: 'pendente',
         observacoes: formData.observacoes,
@@ -141,7 +140,7 @@ export function DespesaForm() {
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-fisk-500 focus:border-fisk-500"
               >
                 <option value="">Selecione um aluno...</option>
-                {alunos.map((aluno) => (
+                {[...alunos].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((aluno) => (
                   <option key={aluno.id} value={aluno.id}>
                     {aluno.nomeCompleto} - {aluno.turma}
                   </option>
@@ -197,24 +196,6 @@ export function DespesaForm() {
 
             <DataNascimento label="Data de vencimento" value={formData.dataVencimento} onChange={valor => setFormData({ ...formData, dataVencimento: valor })} required />
 
-            <div>
-              <label htmlFor="referencia" className="block text-sm font-medium text-gray-700">
-                Referência *
-              </label>
-              <input
-                type="text"
-                id="referencia"
-                name="referencia"
-                value={formData.referencia}
-                onChange={handleChange}
-                required
-                placeholder="Ex: 2027-02 ou ADESAO-2027"
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-fisk-500 focus:border-fisk-500"
-              />
-              <p className="mt-1 text-sm text-gray-500">
-                Use o formato: YYYY-MM para mensalidades ou um identificador único
-              </p>
-            </div>
 
             <div>
               <label htmlFor="anoLetivo" className="block text-sm font-medium text-gray-700">

@@ -395,16 +395,16 @@ export function GestaoIntegrada() {
                         className="mt-1 block w-full px-3 py-2 border border-neutral-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
                       >
                         <option value="">Selecione...</option>
-                        <option value="Pai">Pai</option>
-                        <option value="Mãe">Mãe</option>
-                        <option value="Avô">Avô</option>
                         <option value="Avó">Avó</option>
-                        <option value="Tio">Tio</option>
-                        <option value="Tia">Tia</option>
-                        <option value="Padrasto">Padrasto</option>
+                        <option value="Avô">Avô</option>
                         <option value="Madrasta">Madrasta</option>
-                        <option value="Tutor Legal">Tutor Legal</option>
+                        <option value="Mãe">Mãe</option>
                         <option value="Outro">Outro</option>
+                        <option value="Padrasto">Padrasto</option>
+                        <option value="Pai">Pai</option>
+                        <option value="Tia">Tia</option>
+                        <option value="Tio">Tio</option>
+                        <option value="Tutor Legal">Tutor Legal</option>
                       </select>
                     </div>
                     <div className="md:col-span-2"><EnderecoCep value={responsavelData} onChange={endereco => setResponsavelData(atual => ({ ...atual, ...endereco }))} /></div>
@@ -421,7 +421,7 @@ export function GestaoIntegrada() {
                       className="block w-full px-3 py-2 border border-neutral-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
                     >
                       <option value="">Escolha um responsável...</option>
-                      {responsaveis.map((resp) => (
+                      {[...responsaveis].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((resp) => (
                         <option key={resp.id} value={resp.id}>
                           {capitalizarPalavrasLongas(resp.nomeCompleto)} - {formatCPF(resp.cpf || '')}
                         </option>

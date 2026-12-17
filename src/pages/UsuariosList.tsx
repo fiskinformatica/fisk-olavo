@@ -1,3 +1,6 @@
+import { BuscaComFiltro } from '../components/BarraBusca';
+import { Tabela } from '../components/ui/Tabela';
+import { useOrdenacao } from '../hooks/useOrdenacao';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -10,6 +13,14 @@ import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
 import { Pencil, Trash2, UserCheck, UserX } from 'lucide-react';
 
 export function UsuariosList() {
+  const ordemUsuario = useOrdenacao<Usuario>({
+    'Usuário': d => d.username,
+    'Nome': d => d.nome,
+    'Perfil': d => d.role,
+    'Status': d => d.ativo ? 'Ativo' : 'Inativo',
+    'Criado em': d => d.criadoEm,
+  });
+
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -78,11 +89,10 @@ export function UsuariosList() {
 
   return (
     <Layout>
-      <div className="mb-6">
-        <div className="flex justify-between items-center">
+      <div className="mb-4">
+        <div className="flex flex-wrap justify-between items-center gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Usuários do Sistema</h1>
-            <p className="text-sm text-stone-500 mt-1">Gerenciar contas de acesso</p>
           </div>
           <Link
             to="/usuarios/novo"
@@ -93,17 +103,10 @@ export function UsuariosList() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-stone-200/80 bg-white mb-4 p-4">
-        <label className="mb-3 flex flex-wrap items-center gap-3 text-sm font-medium text-neutral-700">Situação <select value={situacao} onChange={e => setSituacao(e.target.value)}><option value="ativo">Ativos</option><option value="inativo">Inativos</option><option value="todos">Todos</option></select></label>
-        <input
-          type="text"
-          placeholder="Buscar por usuário ou nome..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-        />
+      <div className="mb-4">
+        <BuscaComFiltro busca={searchTerm} buscar={setSearchTerm} placeholder="Buscar por usuário ou nome"
+          valor={situacao} aplicar={setSituacao} opcoes={{ ativo: 'Ativos', inativo: 'Inativos' }} />
       </div>
-
       <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white">
         {loading ? (
           <div className="p-8 text-center">
@@ -117,31 +120,21 @@ export function UsuariosList() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-stone-100">
+            <Tabela larguras={[165, 200, 155, 118, 140, 330]} className="divide-y divide-stone-100">
               <thead className="bg-stone-50/70">
                 <tr>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Usuário
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Nome
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Perfil
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Criado em
-                  </th>
-                  <th className="px-5 py-3 text-right text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                  {ordemUsuario.cabecalho('Usuário', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  {ordemUsuario.cabecalho('Nome', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  {ordemUsuario.cabecalho('Perfil', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  {ordemUsuario.cabecalho('Status', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  {ordemUsuario.cabecalho('Criado em', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  <th className="px-5 py-3 text-right text-[11px] font-semibold text-stone-400">
                     Ações
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-stone-100">
-                {filteredUsuarios.map((usuario) => (
+                {ordemUsuario.ordenar(filteredUsuarios).map((usuario) => (
                   <tr key={usuario.uid} className="hover:bg-stone-50/70">
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <div className="text-sm font-medium text-stone-900">{usuario.username}</div>
@@ -186,7 +179,7 @@ export function UsuariosList() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Tabela>
           </div>
         )}
       </div>

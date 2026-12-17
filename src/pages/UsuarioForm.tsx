@@ -233,8 +233,8 @@ export function UsuarioForm() {
                 required
                 className="block w-full px-0 py-2 border-0 border-b border-gray-200 focus:border-gray-900 focus:ring-0 transition-colors"
               >
-                <option value="funcionario">Funcionário</option>
                 <option value="admin">Administrador</option>
+                <option value="funcionario">Funcionário</option>
               </select>
               <p className="mt-1 text-xs text-gray-400">
                 {formData.role === 'admin' 

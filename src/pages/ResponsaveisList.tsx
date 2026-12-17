@@ -1,4 +1,7 @@
-import { PaginacaoFirestore } from '../components/PaginacaoFirestore';
+import { BuscaComFiltro } from '../components/BarraBusca';
+import { Tabela } from '../components/ui/Tabela';
+import { Paginacao, usePaginacao } from '../components/Paginacao';
+import { useOrdenacao } from '../hooks/useOrdenacao';
 import { usePaginacaoFirestore } from '../hooks/usePaginacaoFirestore';
 import * as mascaraExibicao from '../utils/formatters';
 import { useState } from 'react';
@@ -13,7 +16,15 @@ import { AcaoBotao, AcaoLink } from '../components/ui/Acao';
 import { Eye, Pencil, UserCheck, UserX } from 'lucide-react';
 
 export function ResponsaveisList() {
-  const paginacao = usePaginacaoFirestore('responsaveis');
+  const ordemResponsavel = useOrdenacao<Responsavel>({
+    'Nome': d => d.nomeCompleto,
+    'CPF': d => d.cpf,
+    'Telefone': d => d.telefone,
+    'Email': d => d.email,
+    'Parentesco': d => d.parentesco,
+  });
+
+  const paginacao = usePaginacaoFirestore('responsaveis', true);
   const loading = paginacao.loading;
   const responsaveis = paginacao.docs.map(doc => ({ id: doc.id, ...doc.data() } as Responsavel));
   const [searchTerm, setSearchTerm] = useState('');
@@ -41,16 +52,15 @@ export function ResponsaveisList() {
     r.nomeCompleto.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (r.cpf || '').includes(searchTerm)
   ));
+  const paginaOrdenada = usePaginacao(ordemResponsavel.ordenar(filteredResponsaveis), JSON.stringify([searchTerm, situacao, ordemResponsavel.ordem, ordemResponsavel.inversa]));
 
 
   return (
     <Layout>
-      <div className="mb-6">
-        <div className="flex justify-between items-center">
+      <div className="mb-4">
+        <div className="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-fisk-700">Cadastro</p>
             <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Responsáveis</h1>
-            <p className="text-sm text-stone-500 mt-1">Gerenciar responsáveis cadastrados</p>
           </div>
           <Link
             to="/responsaveis/novo"
@@ -61,20 +71,12 @@ export function ResponsaveisList() {
         </div>
       </div>
 
+      <div className="mb-4">
+        <BuscaComFiltro busca={searchTerm} buscar={setSearchTerm} placeholder="Buscar por nome ou CPF"
+          valor={situacao} aplicar={setSituacao} opcoes={{ ativo: 'Ativos', inativo: 'Inativos' }} />
+      </div>
       <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white">
-        <div className="p-4 border-b border-stone-100">
-          <label className="mb-3 flex flex-wrap items-center gap-3 text-sm font-medium text-neutral-700">Situação <select value={situacao} onChange={e => setSituacao(e.target.value)}><option value="ativo">Ativos</option><option value="inativo">Inativos</option><option value="todos">Todos</option></select></label>
-          <p className="mb-2 text-xs text-stone-500">Os filtros de situação e busca se aplicam somente à página atual. A ordem segue o identificador do registro.</p>
-          <input
-            type="text"
-            placeholder="Buscar por nome ou CPF nesta página..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
-          />
-        </div>
-
-        {loading ? (
+        {loading && !paginacao.docs.length ? (
           <div className="p-8 text-center">
             <div className="text-lg text-gray-600">Carregando...</div>
           </div>
@@ -85,32 +87,22 @@ export function ResponsaveisList() {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-stone-100">
+          <div className="overflow-x-auto" aria-busy={loading}>
+            <Tabela larguras={[225, 165, 180, 225, 158, 330]} className="divide-y divide-stone-100">
               <thead className="bg-stone-50/70">
                 <tr>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Nome
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    CPF
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Telefone
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Email
-                  </th>
-                  <th className="px-5 py-3 text-left text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                    Parentesco
-                  </th>
-                  <th className="px-5 py-3 text-right text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                  {ordemResponsavel.cabecalho('Nome', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  {ordemResponsavel.cabecalho('CPF', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  {ordemResponsavel.cabecalho('Telefone', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  {ordemResponsavel.cabecalho('Email', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  {ordemResponsavel.cabecalho('Parentesco', 'px-5 py-3 text-left text-[11px] font-semibold text-stone-400')}
+                  <th className="px-5 py-3 text-right text-[11px] font-semibold text-stone-400">
                     Ações
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-stone-100">
-                {filteredResponsaveis.map((responsavel) => (
+                {paginaOrdenada.itensPagina.map((responsavel) => (
                   <tr key={responsavel.id} className="hover:bg-stone-50/70">
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <div className="text-sm font-medium text-stone-900">{mascaraExibicao.capitalizarPalavrasLongas(responsavel.nomeCompleto || '')}</div>
@@ -141,11 +133,11 @@ export function ResponsaveisList() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Tabela>
           </div>
         )}
         {paginacao.erro && <p role="alert" className="p-4 text-sm text-red-700">{paginacao.erro}</p>}
-        {!loading && <PaginacaoFirestore pagina={paginacao.pagina} quantidade={paginacao.docs.length} temProxima={paginacao.proxima} anterior={paginacao.anterior} proxima={paginacao.proximaPagina} />}
+        {!loading && <Paginacao pagina={paginaOrdenada.pagina} totalPaginas={paginaOrdenada.totalPaginas} total={filteredResponsaveis.length} onChange={paginaOrdenada.setPagina} />}
       </div>
       <ModalConfirmacao isOpen={!!selecionado} onClose={() => setSelecionado(null)} onConfirm={() => void handleAlterar()} loading={processando} titulo={selecionado?.ativo === false ? 'Reativar responsável' : 'Inativar responsável'} mensagem={`${selecionado?.ativo === false ? 'Reativar' : 'Inativar'} ${selecionado?.nomeCompleto || ''}? Os alunos e o histórico financeiro serão preservados.`} />
     </Layout>

@@ -1,3 +1,4 @@
+import { dataCivilParaCampo } from '../utils/dataCivil';
 import { useState } from 'react';
 import { Despesa } from '../types';
 
@@ -31,12 +32,12 @@ export default function TimelineMensalidades({
 }: TimelineMensalidadesProps) {
   const [hoveredMes, setHoveredMes] = useState<string | null>(null);
 
-  // Mapear despesas por referência (mês)
+  // Agrupar por mês de vencimento
   const despesasPorMes = new Map<string, Despesa>();
   despesas
     .filter((d) => d.tipo === 'mensalidade' && d.anoLetivo === anoLetivo)
     .forEach((despesa) => {
-      const mes = despesa.referencia.split('-')[1]; // '2027-02' -> '02'
+      const mes = dataCivilParaCampo(despesa.dataVencimento).slice(5, 7);
       despesasPorMes.set(mes, despesa);
     });
 

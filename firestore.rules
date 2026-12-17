@@ -132,7 +132,18 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId))
         && get(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId)).data.get('excluido', false) == false
         && get(/databases/$(database)/documents/responsaveis/$(request.resource.data.responsavelId)).data.get('ativo', true) == true;
+      // Exclusão lógica de uma parcela sem recebimentos.
+      allow update: if isAdmin()
+        && resource.data.get('excluido', false) == false && pago(resource.data) == 0
+        && request.resource.data.excluido == true && request.resource.data.status == 'cancelado'
+        && request.resource.data.excluidoPor == request.auth.uid
+        && request.resource.data.atualizadoPor == request.auth.uid
+        && request.resource.data.excluidoEm is timestamp && request.resource.data.atualizadoEm is timestamp
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'excluido', 'excluidoEm', 'excluidoPor', 'status', 'atualizadoEm', 'atualizadoPor'
+        ]);
       allow update: if isFuncionarioAtivo()
+        && resource.data.get('excluido', false) == false
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['excluido'])
         && request.resource.data.alunoId == resource.data.alunoId
         && request.resource.data.responsavelId == resource.data.responsavelId
@@ -142,11 +153,17 @@ service cloud.firestore {
         && request.resource.data.get('notaFiscalEmitida', false) is bool
         && request.resource.data.get('boletoEmitido', false) is bool
         && request.resource.data.valor is number && request.resource.data.valor > 0
-        && ((request.resource.data.diff(resource.data).affectedKeys().hasAny(['valorPago']) && (pagamentoValido(despesaId) || estornoValido(despesaId)))
+        && ((request.resource.data.valor != resource.data.valor
+              && resource.data.status != 'cancelado'
+              && pago(resource.data) == pago(request.resource.data)
+              && request.resource.data.valor >= pago(resource.data)
+              && request.resource.data.status == (request.resource.data.valor == pago(resource.data) ? 'pago' : 'pendente')
+              && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['dataPagamento', 'metodoPagamento', 'ultimaOperacaoPagamento', 'tipoOperacaoPagamento']))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['valorPago']) && (pagamentoValido(despesaId) || estornoValido(despesaId)))
           || (pago(request.resource.data) == pago(resource.data)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['valorPago', 'dataPagamento', 'metodoPagamento', 'ultimaOperacaoPagamento', 'tipoOperacaoPagamento'])
             && (request.resource.data.status == resource.data.status
-              || (request.resource.data.status == 'cancelado' && pago(resource.data) == 0 && request.resource.data.motivoCancelamento is string && request.resource.data.motivoCancelamento.size() > 0 && request.resource.data.canceladoPor == request.auth.uid))
+              || (request.resource.data.status == 'cancelado' && pago(resource.data) == 0 && request.resource.data.canceladoPor == request.auth.uid))
             && request.resource.data.valor >= pago(resource.data)));
       
       // Exclusão: apenas administradores (exclusão lógica preferencial)

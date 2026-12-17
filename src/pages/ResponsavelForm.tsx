@@ -193,13 +193,13 @@ export function ResponsavelForm() {
                   className={campo}
                 >
                   <option value="">Selecione...</option>
-                  <option value="Pai">Pai</option>
-                  <option value="Mãe">Mãe</option>
-                  <option value="Avô">Avô</option>
                   <option value="Avó">Avó</option>
-                  <option value="Tio">Tio</option>
-                  <option value="Tia">Tia</option>
+                  <option value="Avô">Avô</option>
+                  <option value="Mãe">Mãe</option>
                   <option value="Outro">Outro</option>
+                  <option value="Pai">Pai</option>
+                  <option value="Tia">Tia</option>
+                  <option value="Tio">Tio</option>
                 </select>
               </div>
             </div>

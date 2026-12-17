@@ -233,14 +233,14 @@ export function PagamentoDespesa() {
                   className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-fisk-500 focus:border-fisk-500"
                 >
                   <option value="">Selecione...</option>
-                  <option value="dinheiro">Dinheiro</option>
-                  <option value="pix">PIX</option>
+                  <option value="boleto">Boleto</option>
                   <option value="cartao_credito">Cartão de Crédito</option>
                   <option value="cartao_debito">Cartão de Débito</option>
-                  <option value="boleto">Boleto</option>
-                  <option value="transferencia">Transferência</option>
+                  <option value="dinheiro">Dinheiro</option>
                   <option value="link">Link</option>
                   <option value="outros">Outros</option>
+                  <option value="pix">PIX</option>
+                  <option value="transferencia">Transferência</option>
                 </select>
               </div>
 

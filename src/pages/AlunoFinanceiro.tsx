@@ -1,3 +1,5 @@
+import { Tabela } from '../components/ui/Tabela';
+import { useOrdenacao } from '../hooks/useOrdenacao';
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -11,6 +13,14 @@ import TimelineMensalidades from '../components/TimelineMensalidades';
 import MiniModalDespesa from '../components/MiniModalDespesa';
 
 export function AlunoFinanceiro() {
+  const ordemDespesa = useOrdenacao<Despesa>({
+    'Tipo': d => d.tipo,
+    'Valor': d => d.valor,
+    'Pago': d => d.valorPago ?? 0,
+    'Vencimento': d => d.dataVencimento,
+    'Status': d => d.status,
+  });
+
   const { id } = useParams();
   const navigate = useNavigate();
   const { usuario } = useAuth();
@@ -19,14 +29,15 @@ export function AlunoFinanceiro() {
   const [despesas, setDespesas] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(true);
   const [gerando, setGerando] = useState(false);
-  const [filtroAnoLetivo, setFiltroAnoLetivo] = useState(String(new Date().getFullYear()));
+  const [anoModal, setAnoModal] = useState('');
+  const anoGeracao = aluno?.anoLetivo || String(new Date().getFullYear());
   const [modalAberto, setModalAberto] = useState(false);
   const [despesaSelecionada, setDespesaSelecionada] = useState<Despesa | null>(null);
   const [mesSelecionado, setMesSelecionado] = useState('');
 
   useEffect(() => {
     loadData();
-  }, [id, filtroAnoLetivo]);
+  }, [id]);
 
   const loadData = async () => {
     try {
@@ -57,7 +68,7 @@ export function AlunoFinanceiro() {
         } as Responsavel);
       }
 
-      const despesasData = await buscarDespesasAluno(id!, filtroAnoLetivo);
+      const despesasData = await buscarDespesasAluno(id!);
       setDespesas(despesasData.filter(d => !d.excluido));
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
@@ -69,7 +80,7 @@ export function AlunoFinanceiro() {
   const handleGerarDespesas = async () => {
     if (!aluno || !responsavel) return;
 
-    if (!confirm(`Gerar despesas para ${aluno.nomeCompleto}?\n\nIsso criará:\n- 1 adesão de R$ 600,00\n- 11 mensalidades de R$ 100,00 cada (fev-dez)\n\nDespesas já existentes não serão duplicadas.`)) {
+    if (!confirm(`Gerar despesas para ${aluno.nomeCompleto} em ${anoGeracao}?\n\nIsso criará:\n- 1 adesão de R$ 600,00\n- 11 mensalidades de R$ 100,00 cada (fev-dez)\n\nDespesas já existentes não serão duplicadas.`)) {
       return;
     }
 
@@ -78,7 +89,7 @@ export function AlunoFinanceiro() {
       const resultado = await gerarDespesasAluno(
         aluno.id!,
         responsavel.id!,
-        filtroAnoLetivo,
+        anoGeracao,
         usuario!.uid
       );
 
@@ -133,8 +144,8 @@ export function AlunoFinanceiro() {
   const despesasAtrasadas = despesas.filter(d => d.status === 'atrasado').length;
 
   // Separar adesão das mensalidades
-  const adesao = despesas.find(d => d.tipo === 'adesao' && d.anoLetivo === filtroAnoLetivo);
-  const mensalidades = despesas.filter(d => d.tipo === 'mensalidade' && d.anoLetivo === filtroAnoLetivo);
+  const adesoes = despesas.filter(d => d.tipo === 'adesao');
+  const anos = [...new Set(despesas.filter(d => d.tipo === 'mensalidade').map(d => d.anoLetivo))].sort();
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -199,20 +210,6 @@ export function AlunoFinanceiro() {
 
       <div className="bg-white rounded-lg shadow mb-3 p-4">
         <div className="flex items-center justify-between">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Ano de referência
-            </label>
-            <select
-              value={filtroAnoLetivo}
-              onChange={(e) => setFiltroAnoLetivo(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
-            >
-              <option value="2027">2027</option>
-              <option value="2026">2026</option>
-              <option value="2025">2025</option>
-            </select>
-          </div>
           {responsavel && (
             <div className="text-right">
               <p className="text-sm font-medium text-gray-700">Responsável Financeiro</p>
@@ -226,10 +223,10 @@ export function AlunoFinanceiro() {
       </div>
 
       {/* Seção ADESÃO */}
-      {adesao && (
-        <div className="bg-white rounded-lg shadow mb-3 p-4">
+      {adesoes.map(adesao => (
+        <div key={adesao.id} className="bg-white rounded-lg shadow mb-3 p-4">
           <h3 className="text-sm font-bold text-gray-900 mb-3 uppercase tracking-wide">
-            Adesão {filtroAnoLetivo}
+            Adesão {adesao.anoLetivo}
           </h3>
           <div className={`
             flex items-center justify-between p-3 rounded-lg border-2
@@ -255,7 +252,6 @@ export function AlunoFinanceiro() {
                   Venc: {adesao.dataVencimento.toLocaleDateString('pt-BR')}
                 </span>
               </div>
-              <div className="mt-1 text-xs text-gray-500">{adesao.referencia}</div>
             </div>
             <div className="text-right">
               <div className="text-xl font-bold text-gray-900">
@@ -272,13 +268,13 @@ export function AlunoFinanceiro() {
             </div>
           </div>
         </div>
-      )}
+      ))}
 
       {/* Seção MENSALIDADES com Timeline Visual */}
       <div className="bg-white rounded-lg shadow mb-3 p-4">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
-            Mensalidades {filtroAnoLetivo}
+            Mensalidades
           </h3>
           <Link
             to="/financeiro/lancamento-mensalidades"
@@ -288,10 +284,10 @@ export function AlunoFinanceiro() {
           </Link>
         </div>
         
-        {mensalidades.length === 0 ? (
+        {anos.length === 0 ? (
           <div className="text-center py-8 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
             <p className="text-gray-600 text-sm mb-3">
-              Nenhuma mensalidade lançada para {filtroAnoLetivo}
+              Nenhuma mensalidade lançada
             </p>
             <Link
               to="/financeiro/lancamento-mensalidades"
@@ -301,11 +297,13 @@ export function AlunoFinanceiro() {
             </Link>
           </div>
         ) : (
-          <TimelineMensalidades
-            despesas={despesas}
-            anoLetivo={filtroAnoLetivo}
-            onMesClick={handleMesClick}
-          />
+          anos.map(ano => (
+            <section key={ano} className="mb-4">
+              <h4 className="font-semibold">{ano}</h4>
+              <TimelineMensalidades despesas={despesas} anoLetivo={ano}
+                onMesClick={(d, mes) => { setAnoModal(ano); handleMesClick(d, mes); }} />
+            </section>
+          ))
         )}
       </div>
 
@@ -334,27 +332,25 @@ export function AlunoFinanceiro() {
           </div>
         ) : (
           <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <Tabela larguras={[145, 132, 132, 126, 120, 180]} className="divide-y divide-gray-200">
               <thead className="bg-gray-50 sticky top-0">
                 <tr>
-                  <th className="px-3 py-2 text-left text-[10px] font-medium text-gray-500 uppercase">Tipo</th>
-                  <th className="px-3 py-2 text-left text-[10px] font-medium text-gray-500 uppercase">Referência</th>
-                  <th className="px-3 py-2 text-left text-[10px] font-medium text-gray-500 uppercase">Valor</th>
-                  <th className="px-3 py-2 text-left text-[10px] font-medium text-gray-500 uppercase">Pago</th>
-                  <th className="px-3 py-2 text-left text-[10px] font-medium text-gray-500 uppercase">Vencimento</th>
-                  <th className="px-3 py-2 text-left text-[10px] font-medium text-gray-500 uppercase">Status</th>
-                  <th className="px-3 py-2 text-right text-[10px] font-medium text-gray-500 uppercase">Ações</th>
+                  {ordemDespesa.cabecalho('Tipo', 'px-3 py-2 text-left text-[10px] font-medium text-gray-500')}
+                  {ordemDespesa.cabecalho('Valor', 'px-3 py-2 text-[10px] font-medium text-gray-500 text-right')}
+                  {ordemDespesa.cabecalho('Pago', 'px-3 py-2 text-[10px] font-medium text-gray-500 text-right')}
+                  {ordemDespesa.cabecalho('Vencimento', 'px-3 py-2 text-left text-[10px] font-medium text-gray-500')}
+                  {ordemDespesa.cabecalho('Status', 'px-3 py-2 text-left text-[10px] font-medium text-gray-500')}
+                  <th className="px-3 py-2 text-right text-[10px] font-medium text-gray-500">Ações</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {despesas.map((despesa) => (
+                {ordemDespesa.ordenar(despesas).map((despesa) => (
                   <tr key={despesa.id} className="hover:bg-gray-50">
                     <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-900">
                       {despesa.tipo === 'adesao' ? 'Adesão' : despesa.tipo === 'mensalidade' ? 'Mensalidade' : 'Outra'}
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-500">{despesa.referencia}</td>
-                    <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-900">R$ {despesa.valor.toFixed(2)}</td>
-                    <td className="px-3 py-2 whitespace-nowrap text-xs text-green-600">
+                    <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-900 text-right tabular-nums">R$ {despesa.valor.toFixed(2)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap text-xs text-green-600 text-right tabular-nums">
                       R$ {(despesa.valorPago || 0).toFixed(2)}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-500">
@@ -384,7 +380,7 @@ export function AlunoFinanceiro() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Tabela>
           </div>
         )}
       </div>
@@ -394,7 +390,7 @@ export function AlunoFinanceiro() {
         <MiniModalDespesa
           despesa={despesaSelecionada}
           mes={mesSelecionado}
-          anoLetivo={filtroAnoLetivo}
+          anoLetivo={anoModal}
           onClose={handleFecharModal}
         />
       )}

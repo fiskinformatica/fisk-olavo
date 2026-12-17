@@ -27,7 +27,6 @@ export function ModalEdicaoDespesa({ despesa, onClose, onSaved }: ModalEdicaoDes
     tipo: despesa.tipo || 'mensalidade' as 'mensalidade' | 'material' | 'adesao' | 'outra',
     valor: despesa.valor?.toString() || '',
     dataVencimento: despesa.dataVencimento ? dataSaoPaulo(despesa.dataVencimento) : '',
-    referencia: despesa.referencia || '',
     observacoes: despesa.observacoes || '',
     titulo: despesa.titulo || '',
   });
@@ -90,7 +89,6 @@ export function ModalEdicaoDespesa({ despesa, onClose, onSaved }: ModalEdicaoDes
         tipo: formData.tipo,
         valor: parseFloat(formData.valor),
         dataVencimento: new Date(`${formData.dataVencimento}T12:00:00-03:00`),
-        referencia: formData.referencia,
         observacoes: formData.observacoes,
         titulo: formData.titulo || undefined,
       });
@@ -146,7 +144,7 @@ export function ModalEdicaoDespesa({ despesa, onClose, onSaved }: ModalEdicaoDes
               className={campo}
             >
               <option value="">Selecione um aluno</option>
-              {alunos.map((aluno) => (
+              {[...alunos].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((aluno) => (
                 <option key={aluno.id} value={aluno.id}>
                   {aluno.nomeCompleto}
                 </option>
@@ -167,7 +165,7 @@ export function ModalEdicaoDespesa({ despesa, onClose, onSaved }: ModalEdicaoDes
               className={campo}
             >
               <option value="">Selecione um responsável</option>
-              {responsaveis.map((resp) => (
+              {[...responsaveis].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((resp) => (
                 <option key={resp.id} value={resp.id}>
                   {resp.nomeCompleto}
                 </option>
@@ -190,9 +188,9 @@ export function ModalEdicaoDespesa({ despesa, onClose, onSaved }: ModalEdicaoDes
               required
               className={campo}
             >
-              <option value="mensalidade">Mensalidade</option>
-              <option value="material">Material didático</option>
               <option value="adesao">Adesão</option>
+              <option value="material">Material didático</option>
+              <option value="mensalidade">Mensalidade</option>
               <option value="outra">Outra</option>
             </select>
           </div>

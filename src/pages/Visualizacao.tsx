@@ -1,3 +1,6 @@
+import { BuscaComFiltro } from '../components/BarraBusca';
+import { Tabela } from '../components/ui/Tabela';
+import { useOrdenacao } from '../hooks/useOrdenacao';
 import { classeCobranca } from '../utils/classificacaoCobranca';
 import { DataNascimento } from '../components/DataNascimento';
 import { useState, useEffect } from 'react';
@@ -21,8 +24,29 @@ import { excluirDespesa } from '../services/pagamentosService';
 type Tab = 'responsaveis' | 'alunos' | 'despesas';
 
 export function Visualizacao() {
+  const ordemResponsavel = useOrdenacao<Responsavel>({
+    'Nome': d => d.nomeCompleto,
+    'CPF': d => d.cpf,
+    'Telefone': d => d.telefone,
+    'Parentesco': d => d.parentesco,
+  });
+  const ordemAluno = useOrdenacao<Aluno>({
+    'Nome': d => d.nomeCompleto,
+    'CPF': d => d.cpf,
+    'Turma': d => d.turma,
+    'Ano': d => d.anoLetivo,
+    'Status': d => d.status || 'ativo',
+  });
+  const ordemDespesa = useOrdenacao<Despesa>({
+    'Tipo': d => d.tipo,
+    'Valor': d => d.valor,
+    'Vencimento': d => d.dataVencimento,
+    'Status': d => d.status,
+  });
+
   const [activeTab, setActiveTab] = useState<Tab>('responsaveis');
   const [loading, setLoading] = useState(true);
+  const [situacoes, setSituacoes] = useState<Record<Tab, string>>({ alunos: 'todos', responsaveis: 'todos', despesas: 'todos' });
   const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
   const toast = useToast();
@@ -86,20 +110,20 @@ export function Visualizacao() {
     }
   };
 
-  const filteredResponsaveis = responsaveis.filter(r =>
+  const filteredResponsaveis = responsaveis.filter(r => situacoes.responsaveis === 'todos' || (r.ativo !== false) === (situacoes.responsaveis === 'ativo')).filter(r =>
     r?.nomeCompleto?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r?.cpf?.includes(searchTerm) ||
     r?.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const filteredAlunos = alunos.filter(a =>
+  const filteredAlunos = alunos.filter(a => situacoes.alunos === 'todos' || (a.status || 'ativo') === situacoes.alunos).filter(a =>
     a?.nomeCompleto?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     a?.cpf?.includes(searchTerm) ||
     a?.turma?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const filteredDespesas = despesas.filter(d =>
-    d?.referencia?.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredDespesas = despesas.filter(d => situacoes.despesas === 'todos' || d.status === situacoes.despesas).filter(d =>
+    [d.titulo, d.tipo, d.dataVencimento?.toLocaleDateString('pt-BR')].some(valor => valor?.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const getStatusColor = (status: string) => {
@@ -180,9 +204,8 @@ export function Visualizacao() {
           return;
         }
       } else if (modalExclusao.tipo === 'despesa') {
-        const motivo = prompt('Informe o motivo do cancelamento:');
-        if (!motivo?.trim() || !usuario) { setLoadingExclusao(false); return; }
-        resultado = await excluirDespesa(modalExclusao.id, usuario.uid, motivo);
+        if (!usuario) { setLoadingExclusao(false); return; }
+        resultado = await excluirDespesa(modalExclusao.id, usuario.uid, true);
       }
 
       if (resultado?.sucesso) {
@@ -216,7 +239,7 @@ export function Visualizacao() {
 
     // Despesa
     const [despesaData, setDespesaData] = useState({
-      responsavelId: '', alunoId: '', tipo: 'mensalidade' as const, valor: '', dataVencimento: '', referencia: '', observacoes: ''
+      responsavelId: '', alunoId: '', tipo: 'mensalidade' as const, valor: '', dataVencimento: '', observacoes: ''
     });
 
     const handleSaveResponsavel = async () => {
@@ -265,7 +288,7 @@ export function Visualizacao() {
       setSaving(true);
       try {
         if (despesaData.tipo === 'mensalidade') {
-          const [ano, mes] = despesaData.referencia.split('-');
+          const [ano, mes] = despesaData.dataVencimento.split('-');
           const data = new Date(`${despesaData.dataVencimento}T12:00:00-03:00`);
           const resultado = await criarMensalidadesLote(despesaData.alunoId, despesaData.responsavelId, [mes], Number(despesaData.valor), Number(despesaData.dataVencimento.slice(-2)), ano, usuario?.uid || '', data, despesaData.observacoes);
           if (!resultado.sucesso) { toast.error(resultado.mensagem); return; }
@@ -273,6 +296,7 @@ export function Visualizacao() {
         }
         await addDoc(collection(db, 'despesas'), {
           ...despesaData,
+          referencia: despesaData.dataVencimento.slice(0, 7),
           classeCobranca: classeCobranca(despesaData),
           valor: parseFloat(despesaData.valor),
           dataVencimento: Timestamp.fromDate(new Date(despesaData.dataVencimento)),
@@ -329,16 +353,16 @@ export function Visualizacao() {
                   <input type="email" placeholder="Email *" value={respData.email} onChange={(e) => setRespData({...respData, email: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
                   <select value={respData.parentesco} onChange={(e) => setRespData({...respData, parentesco: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required>
                     <option value="">Parentesco *</option>
-                    <option value="Pai">Pai</option>
-                    <option value="Mãe">Mãe</option>
-                    <option value="Avô">Avô</option>
                     <option value="Avó">Avó</option>
-                    <option value="Tio">Tio</option>
-                    <option value="Tia">Tia</option>
-                    <option value="Padrasto">Padrasto</option>
+                    <option value="Avô">Avô</option>
                     <option value="Madrasta">Madrasta</option>
-                    <option value="Tutor Legal">Tutor Legal</option>
+                    <option value="Mãe">Mãe</option>
                     <option value="Outro">Outro</option>
+                    <option value="Padrasto">Padrasto</option>
+                    <option value="Pai">Pai</option>
+                    <option value="Tia">Tia</option>
+                    <option value="Tio">Tio</option>
+                    <option value="Tutor Legal">Tutor Legal</option>
                   </select>
                   <MaskedInput mask={MASKS.CEP} placeholder="CEP" value={respData.cep} onChange={(e) => setRespData({...respData, cep: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" />
                 </div>
@@ -362,7 +386,7 @@ export function Visualizacao() {
                 </div>
                 <select value={alunoData.responsavelId} onChange={(e) => setAlunoData({...alunoData, responsavelId: e.target.value})} className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required>
                   <option value="">Selecione um responsável *</option>
-                  {responsaveis.map(r => <option key={r.id} value={r.id}>{r.nomeCompleto}</option>)}
+                  {[...responsaveis].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map(r => <option key={r.id} value={r.id}>{r.nomeCompleto}</option>)}
                 </select>
                 <button onClick={handleSaveAluno} disabled={saving} className="w-full px-4 py-2 bg-fisk-600 text-white rounded-md hover:bg-fisk-700 disabled:opacity-50 transition-colors">
                   {saving ? 'Salvando...' : 'Salvar Aluno'}
@@ -375,21 +399,20 @@ export function Visualizacao() {
               <div className="space-y-4">
                 <select value={despesaData.responsavelId} onChange={(e) => setDespesaData({...despesaData, responsavelId: e.target.value})} className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required>
                   <option value="">Responsável *</option>
-                  {responsaveis.map(r => <option key={r.id} value={r.id}>{r.nomeCompleto}</option>)}
+                  {[...responsaveis].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map(r => <option key={r.id} value={r.id}>{r.nomeCompleto}</option>)}
                 </select>
                 <select value={despesaData.alunoId} onChange={(e) => setDespesaData({...despesaData, alunoId: e.target.value})} className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required>
                   <option value="">Aluno *</option>
-                  {alunos.filter(a => !despesaData.responsavelId || a.responsavelId === despesaData.responsavelId).map(a => <option key={a.id} value={a.id}>{a.nomeCompleto}</option>)}
+                  {[...alunos].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).filter(a => !despesaData.responsavelId || a.responsavelId === despesaData.responsavelId).map(a => <option key={a.id} value={a.id}>{a.nomeCompleto}</option>)}
                 </select>
                 <div className="grid grid-cols-2 gap-4">
                   <select value={despesaData.tipo} onChange={(e) => setDespesaData({...despesaData, tipo: e.target.value as any})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500">
-                    <option value="mensalidade">Mensalidade</option>
                     <option value="adesao">Adesão</option>
+                    <option value="mensalidade">Mensalidade</option>
                     <option value="outra">Outra</option>
                   </select>
                   <input type="number" step="0.01" placeholder="Valor *" value={despesaData.valor} onChange={(e) => setDespesaData({...despesaData, valor: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
                   <DataNascimento label="Data de vencimento" value={despesaData.dataVencimento} onChange={valor => setDespesaData({ ...despesaData, dataVencimento: valor })} required />
-                  <input type="text" placeholder="Referência *" value={despesaData.referencia} onChange={(e) => setDespesaData({...despesaData, referencia: e.target.value})} className="px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" required />
                 </div>
                 <textarea placeholder="Observações" value={despesaData.observacoes} onChange={(e) => setDespesaData({...despesaData, observacoes: e.target.value})} rows={2} className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500" />
                 <button onClick={handleSaveDespesa} disabled={saving} className="w-full px-4 py-2 bg-fisk-600 text-white rounded-md hover:bg-fisk-700 disabled:opacity-50 transition-colors">
@@ -471,15 +494,13 @@ export function Visualizacao() {
         </button>
       </div>
 
-      {/* Search */}
       <div className="mb-4">
-        <input
-          type="text"
-          placeholder="Buscar..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full max-w-md px-3 py-2 text-sm border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
-        />
+        <BuscaComFiltro key={activeTab} busca={searchTerm} buscar={setSearchTerm}
+          placeholder={activeTab === 'despesas' ? 'Buscar por título, tipo ou vencimento' : activeTab === 'alunos' ? 'Buscar por nome, CPF ou turma' : 'Buscar por nome, CPF ou e-mail'}
+          valor={situacoes[activeTab]} aplicar={valor => setSituacoes({ ...situacoes, [activeTab]: valor })}
+          opcoes={activeTab === 'despesas'
+            ? { cancelado: 'Cancelado', pago: 'Pago', pendente: 'Pendente', atrasado: 'Vencido' }
+            : { ativo: 'Ativos', inativo: 'Inativos' }} />
       </div>
 
       {loading ? (
@@ -495,18 +516,18 @@ export function Visualizacao() {
                   {searchTerm ? 'Nenhum responsável encontrado' : 'Nenhum responsável cadastrado'}
                 </div>
               ) : (
-                <table className="min-w-full divide-y divide-neutral-200">
+                <Tabela larguras={[215, 160, 175, 154, 198]} className="divide-y divide-neutral-200">
                   <thead className="bg-neutral-50">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Nome</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">CPF</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Telefone</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Parentesco</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wide">Ações</th>
+                      {ordemResponsavel.cabecalho('Nome', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      {ordemResponsavel.cabecalho('CPF', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      {ordemResponsavel.cabecalho('Telefone', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      {ordemResponsavel.cabecalho('Parentesco', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      <th className="px-4 py-3 text-right text-xs font-medium text-neutral-500">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-neutral-200">
-                    {filteredResponsaveis.map((resp) => (
+                    {ordemResponsavel.ordenar(filteredResponsaveis).map((resp) => (
                       <tr key={resp.id} className="hover:bg-neutral-50 transition-colors">
                         <td className="px-4 py-3 text-sm text-neutral-900">{resp.nomeCompleto}</td>
                         <td className="px-4 py-3 text-sm text-neutral-600">{resp.cpf}</td>
@@ -538,7 +559,7 @@ export function Visualizacao() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Tabela>
               )}
             </div>
           )}
@@ -551,19 +572,19 @@ export function Visualizacao() {
                   {searchTerm ? 'Nenhum aluno encontrado' : 'Nenhum aluno cadastrado'}
                 </div>
               ) : (
-                <table className="min-w-full divide-y divide-neutral-200">
+                <Tabela larguras={[220, 160, 145, 90, 118, 198]} className="divide-y divide-neutral-200">
                   <thead className="bg-neutral-50">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Nome</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">CPF</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Turma</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Ano</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Status</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wide">Ações</th>
+                      {ordemAluno.cabecalho('Nome', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      {ordemAluno.cabecalho('CPF', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      {ordemAluno.cabecalho('Turma', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      {ordemAluno.cabecalho('Ano', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      {ordemAluno.cabecalho('Status', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      <th className="px-4 py-3 text-right text-xs font-medium text-neutral-500">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-neutral-200">
-                    {filteredAlunos.map((aluno) => (
+                    {ordemAluno.ordenar(filteredAlunos).map((aluno) => (
                       <tr key={aluno.id} className="hover:bg-neutral-50 transition-colors">
                         <td className="px-4 py-3 text-sm text-neutral-900">{aluno.nomeCompleto}</td>
                         <td className="px-4 py-3 text-sm text-neutral-600">{aluno.cpf}</td>
@@ -600,7 +621,7 @@ export function Visualizacao() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Tabela>
               )}
             </div>
           )}
@@ -613,23 +634,21 @@ export function Visualizacao() {
                   {searchTerm ? 'Nenhuma despesa encontrada' : 'Nenhuma despesa cadastrada'}
                 </div>
               ) : (
-                <table className="min-w-full divide-y divide-neutral-200">
+                <Tabela larguras={[150, 135, 138, 117, 198]} className="divide-y divide-neutral-200">
                   <thead className="bg-neutral-50">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Referência</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Tipo</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Valor</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Vencimento</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Status</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wide">Ações</th>
+                      {ordemDespesa.cabecalho('Tipo', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      {ordemDespesa.cabecalho('Valor', 'px-4 py-3 text-xs font-medium text-neutral-500 text-right')}
+                      {ordemDespesa.cabecalho('Vencimento', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      {ordemDespesa.cabecalho('Status', 'px-4 py-3 text-left text-xs font-medium text-neutral-500')}
+                      <th className="px-4 py-3 text-right text-xs font-medium text-neutral-500">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-neutral-200">
-                    {filteredDespesas.map((despesa) => (
+                    {ordemDespesa.ordenar(filteredDespesas).map((despesa) => (
                       <tr key={despesa.id} className="hover:bg-neutral-50 transition-colors">
-                        <td className="px-4 py-3 text-sm text-neutral-900">{despesa.referencia}</td>
                         <td className="px-4 py-3 text-sm text-neutral-600">{getTipoLabel(despesa.tipo)}</td>
-                        <td className="px-4 py-3 text-sm text-neutral-900 font-medium">
+                        <td className="px-4 py-3 text-sm text-neutral-900 font-medium text-right tabular-nums">
                           R$ {despesa.valor.toFixed(2)}
                         </td>
                         <td className="px-4 py-3 text-sm text-neutral-600">
@@ -655,7 +674,7 @@ export function Visualizacao() {
                               Editar
                             </Link>
                             <button
-                              onClick={() => abrirModalExclusao('despesa', despesa.id || '', despesa.referencia || '')}
+                              onClick={() => abrirModalExclusao('despesa', despesa.id || '', despesa.titulo || despesa.tipo)}
                               className="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-md transition-colors"
                               title="Excluir despesa"
                             >
@@ -666,7 +685,7 @@ export function Visualizacao() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Tabela>
               )}
             </div>
           )}

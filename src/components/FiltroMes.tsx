@@ -9,7 +9,7 @@ interface FiltroMesProps {
   label?: string;
 }
 
-export function FiltroMes({ value, onChange, anoReferencia, id = 'filtro-mes', label = 'Mês de referência' }: FiltroMesProps) {
+export function FiltroMes({ value, onChange, anoReferencia, id = 'filtro-mes', label = 'Mês de vencimento' }: FiltroMesProps) {
   const [modo, setModo] = useState<'mes' | 'intervalo'>('mes');
   const [mesAno, setMesAno] = useState(value);
   const [dataInicio, setDataInicio] = useState('');

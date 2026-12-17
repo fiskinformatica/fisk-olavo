@@ -1,3 +1,6 @@
+import { BuscaComFiltro } from '../components/BarraBusca';
+import { Tabela } from '../components/ui/Tabela';
+import { useOrdenacao } from '../hooks/useOrdenacao';
 import { classeCobranca } from '../utils/classificacaoCobranca';
 import { useEffect, useState } from 'react';
 import { Layout } from '../components/Layout';
@@ -7,7 +10,7 @@ import { criarMensalidadesLote } from '../services/despesasService';
 import { Aluno, Responsavel, Despesa, TipoDespesa } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { Search, User, Users, Phone, Mail, Plus, DollarSign, Calendar, AlertCircle, CheckCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import { User, Users, Phone, Mail, Plus, DollarSign, Calendar, AlertCircle, CheckCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatCPF, formatPhone, formatCurrency, formatDate } from '../utils/formatters';
 
 interface LinhaFinanceira {
@@ -46,10 +49,18 @@ const MESES = [
 ];
 
 export function PesquisaFinanceira() {
+  const ordemDespesa = useOrdenacao<Despesa>({
+    'Tipo': d => d.tipo,
+    'Vencimento': d => d.dataVencimento,
+    'Valor': d => d.valor,
+    'Status': d => d.status,
+    'Pagamento': d => d.dataPagamento,
+  });
+
   const { user } = useAuth();
   const { showToast } = useToast();
   const [linhas, setLinhas] = useState<LinhaFinanceira[]>([]);
-  const [linhasFiltradas, setLinhasFiltradas] = useState<LinhaFinanceira[]>([]);
+  const [situacao, setSituacao] = useState('todos');
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [linhaExpandida, setLinhaExpandida] = useState<string | null>(null);
@@ -68,21 +79,14 @@ export function PesquisaFinanceira() {
     loadData();
   }, []);
 
-  useEffect(() => {
-    if (searchTerm.trim() === '') {
-      setLinhasFiltradas(linhas);
-    } else {
-      const termo = searchTerm.toLowerCase();
-      const filtradas = linhas.filter(linha =>
-        linha.alunoNome.toLowerCase().includes(termo) ||
-        linha.alunoCPF.includes(termo) ||
-        linha.responsavelNome.toLowerCase().includes(termo) ||
-        linha.responsavelCPF.includes(termo) ||
-        linha.responsavelTelefone.includes(termo)
-      );
-      setLinhasFiltradas(filtradas);
-    }
-  }, [searchTerm, linhas]);
+  const termo = searchTerm.trim().toLowerCase();
+  const linhasFiltradas = linhas.filter(linha => {
+    if (situacao === 'aberto' && linha.totalPendente <= 0) return false;
+    if (situacao === 'vencido' && linha.totalAtrasado <= 0) return false;
+    if (situacao === 'recebido' && linha.totalPago <= 0) return false;
+    return [linha.alunoNome, linha.alunoCPF, linha.responsavelNome, linha.responsavelCPF, linha.responsavelTelefone]
+      .some(valor => valor?.toLowerCase().includes(termo));
+  });
 
   // Atalhos de teclado
   useEffect(() => {
@@ -173,7 +177,6 @@ export function PesquisaFinanceira() {
       linhasFinanceiras.sort((a, b) => a.alunoNome.localeCompare(b.alunoNome));
       
       setLinhas(linhasFinanceiras);
-      setLinhasFiltradas(linhasFinanceiras);
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
       showToast('Erro ao carregar dados', 'error');
@@ -354,23 +357,11 @@ export function PesquisaFinanceira() {
         <div className="flex justify-between items-center mb-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Gestão Financeira</h1>
-            <p className="text-gray-600 mt-2">Visualize e gerencie todas as despesas em uma única tela</p>
           </div>
         </div>
 
-        {/* Campo de pesquisa */}
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-            <input
-              type="text"
-              placeholder="Buscar por nome do aluno, responsável, CPF ou telefone..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
-            />
-          </div>
-        </div>
+        <BuscaComFiltro busca={searchTerm} buscar={setSearchTerm} placeholder="Buscar por aluno, responsável, CPF ou telefone"
+          valor={situacao} aplicar={setSituacao} opcoes={{ aberto: 'Com saldo em aberto', recebido: 'Com pagamentos', vencido: 'Com vencidos' }} />
       </div>
 
       {/* Lista de resultados */}
@@ -381,7 +372,7 @@ export function PesquisaFinanceira() {
       ) : linhasFiltradas.length === 0 ? (
         <div className="bg-white rounded-lg shadow p-8 text-center">
           <div className="text-lg text-gray-600">
-            {searchTerm ? 'Nenhum resultado encontrado' : 'Nenhum aluno cadastrado'}
+            {searchTerm || situacao !== 'todos' ? 'Nenhum resultado encontrado' : 'Nenhum aluno cadastrado'}
           </div>
         </div>
       ) : (
@@ -554,18 +545,18 @@ export function PesquisaFinanceira() {
                       </div>
                     ) : (
                       <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
+                        <Tabela larguras={[146, 133, 141, 130, 134]} className="divide-y divide-gray-200">
                           <thead className="bg-gray-50">
                             <tr>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Tipo</th>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Vencimento</th>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Valor</th>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Status</th>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Pagamento</th>
+                              {ordemDespesa.cabecalho('Tipo', 'px-4 py-2 text-left text-xs font-medium text-gray-500')}
+                              {ordemDespesa.cabecalho('Vencimento', 'px-4 py-2 text-left text-xs font-medium text-gray-500')}
+                              {ordemDespesa.cabecalho('Valor', 'px-4 py-2 text-xs font-medium text-gray-500 text-right')}
+                              {ordemDespesa.cabecalho('Status', 'px-4 py-2 text-left text-xs font-medium text-gray-500')}
+                              {ordemDespesa.cabecalho('Pagamento', 'px-4 py-2 text-left text-xs font-medium text-gray-500')}
                             </tr>
                           </thead>
                           <tbody className="bg-white divide-y divide-gray-200">
-                            {linha.despesas.map((despesa) => (
+                            {ordemDespesa.ordenar(linha.despesas).map((despesa) => (
                               <tr key={despesa.id} className="hover:bg-gray-50">
                                 <td className="px-4 py-2 text-sm text-gray-900">{getTipoText(despesa.tipo)}</td>
                                 <td className="px-4 py-2 text-sm text-gray-500">
@@ -574,7 +565,7 @@ export function PesquisaFinanceira() {
                                     {formatDate(despesa.dataVencimento)}
                                   </div>
                                 </td>
-                                <td className="px-4 py-2 text-sm font-medium text-gray-900">
+                                <td className="px-4 py-2 text-sm font-medium text-gray-900 text-right tabular-nums">
                                   {formatCurrency(despesa.valor)}
                                 </td>
                                 <td className="px-4 py-2">
@@ -593,7 +584,7 @@ export function PesquisaFinanceira() {
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </Tabela>
                       </div>
                     )}
                   </div>
@@ -677,8 +668,8 @@ export function PesquisaFinanceira() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500"
                   required
                 >
-                  <option value="mensalidade">Mensalidade</option>
                   <option value="adesao">Adesão</option>
+                  <option value="mensalidade">Mensalidade</option>
                   <option value="outra">Outra</option>
                 </select>
               </div>

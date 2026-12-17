@@ -172,7 +172,7 @@ export function AlunoForm() {
                 className={campo}
               >
                 <option value="">Selecione um responsável...</option>
-                {responsaveis.map((resp) => (
+                {[...responsaveis].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((resp) => (
                   <option key={resp.id} value={resp.id}>
                     {capitalizarPalavrasLongas(resp.nomeCompleto)} - {formatCPF(resp.cpf || '')}
                   </option>

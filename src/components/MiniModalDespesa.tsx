@@ -190,13 +190,6 @@ export default function MiniModalDespesa({
             </span>
           </div>
 
-          {/* Referência */}
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600 w-24">Referência:</span>
-            <span className="text-sm text-gray-500 font-mono">
-              {despesa.referencia}
-            </span>
-          </div>
         </div>
 
         {/* Ações */}

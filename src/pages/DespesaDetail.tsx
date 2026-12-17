@@ -42,7 +42,6 @@ export function DespesaDetail() {
     tipo: 'mensalidade' as 'mensalidade' | 'material' | 'adesao' | 'outra',
     valor: '',
     dataVencimento: '',
-    referencia: '',
     observacoes: '',
     titulo: '',
   });
@@ -100,7 +99,6 @@ export function DespesaDetail() {
         tipo: despesaData.tipo || 'mensalidade',
         valor: despesaData.valor?.toString() || '',
         dataVencimento: despesaData.dataVencimento ? dataSaoPaulo(despesaData.dataVencimento) : '',
-        referencia: despesaData.referencia || '',
         observacoes: despesaData.observacoes || '',
         titulo: despesaData.titulo || '',
       });
@@ -149,7 +147,6 @@ export function DespesaDetail() {
         tipo: formData.tipo,
         valor: parseFloat(formData.valor),
         dataVencimento: new Date(`${formData.dataVencimento}T12:00:00-03:00`),
-        referencia: formData.referencia,
         observacoes: formData.observacoes,
         titulo: formData.titulo || undefined,
       });
@@ -177,7 +174,6 @@ export function DespesaDetail() {
         tipo: despesa.tipo || 'mensalidade',
         valor: despesa.valor?.toString() || '',
         dataVencimento: despesa.dataVencimento ? dataSaoPaulo(despesa.dataVencimento) : '',
-        referencia: despesa.referencia || '',
         observacoes: despesa.observacoes || '',
         titulo: despesa.titulo || '',
       });
@@ -292,9 +288,9 @@ export function DespesaDetail() {
                       <label className={rotulo}>Tipo</label>
                       {editando ? (
                         <select value={formData.tipo} onChange={(e) => setFormData({ ...formData, tipo: e.target.value as any })} className={campo}>
-                          <option value="mensalidade">Mensalidade</option>
-                          <option value="material">Material didático</option>
                           <option value="adesao">Adesão</option>
+                          <option value="material">Material didático</option>
+                          <option value="mensalidade">Mensalidade</option>
                           <option value="outra">Outra</option>
                         </select>
                       ) : (
@@ -383,7 +379,7 @@ export function DespesaDetail() {
                       {editando ? (
                         <select value={formData.alunoId} onChange={(e) => handleAlunoChange(e.target.value)} required className={campo}>
                           <option value="">Selecione um aluno</option>
-                          {alunos.map((a) => (
+                          {[...alunos].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((a) => (
                             <option key={a.id} value={a.id}>{a.nomeCompleto}</option>
                           ))}
                         </select>
@@ -404,7 +400,7 @@ export function DespesaDetail() {
                       {editando ? (
                         <select value={formData.responsavelId} onChange={(e) => setFormData({ ...formData, responsavelId: e.target.value })} required className={campo}>
                           <option value="">Selecione um responsável</option>
-                          {responsaveis.map((r) => (
+                          {[...responsaveis].sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, 'pt-BR', { sensitivity: 'base' })).map((r) => (
                             <option key={r.id} value={r.id}>{r.nomeCompleto}</option>
                           ))}
                         </select>

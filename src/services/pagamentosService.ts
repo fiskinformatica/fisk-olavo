@@ -20,7 +20,8 @@ export async function registrarPagamento(
   metodoPagamento: MetodoPagamento,
   dataPagamento: Date,
   observacoes: string,
-  usuarioId: string
+  usuarioId: string,
+  exigirQuitacao = false
 ): Promise<{ sucesso: boolean; mensagem: string }> {
   const chave = `pagamento-pendente:${usuarioId}:${despesaId}`;
   try {
@@ -56,6 +57,7 @@ export async function registrarPagamento(
       if (!Number.isSafeInteger(total) || !Number.isSafeInteger(anterior) || anterior < 0 || anterior + centavos > total) {
         throw new Error('O valor informado excede o saldo restante ou a cobrança possui valores inválidos.');
       }
+      if (exigirQuitacao && anterior + centavos !== total) throw new Error('Saldo alterado. Atualize a lista e confira o valor.');
       const pago = anterior + centavos;
       const integral = pago === total;
       transaction.set(historicoRef, {
@@ -72,6 +74,7 @@ export async function registrarPagamento(
       return integral;
     });
     localStorage.removeItem(chave);
+    if (exigirQuitacao && !quitada) return { sucesso: false, mensagem: 'Pagamento anterior localizado. Confira o saldo atualizado.' };
     return { sucesso: true, mensagem: quitada ? 'Pagamento registrado. Cobrança quitada!' : 'Pagamento parcial registrado.' };
   } catch (error) {
     console.error('Erro ao registrar pagamento:', error);
@@ -261,22 +264,29 @@ export async function calcularEstatisticasFinanceiras(
 export async function excluirDespesa(
   despesaId: string,
   usuarioId: string,
-  motivo: string
+  excluir = false
 ): Promise<{ sucesso: boolean; mensagem: string }> {
   try {
-    if (!motivo.trim()) return { sucesso: false, mensagem: 'Informe o motivo do cancelamento.' };
     await runTransaction(db, async transaction => {
       const ref = doc(db, 'despesas', despesaId);
       const snapshot = await transaction.get(ref);
       if (!snapshot.exists()) throw new Error('Cobrança não encontrada.');
       const despesa = snapshot.data();
-      if (despesa.excluido || despesa.status === 'cancelado') throw new Error('Cobrança já cancelada ou excluída.');
-      if ((despesa.valorPago ?? (despesa.status === 'pago' ? despesa.valor : 0)) > 0) throw new Error('Estorne os pagamentos antes de cancelar a cobrança.');
-      transaction.update(ref, { status: 'cancelado', motivoCancelamento: motivo.trim(), canceladoEm: Timestamp.now(), canceladoPor: usuarioId, atualizadoEm: Timestamp.now(), atualizadoPor: usuarioId });
+      if (despesa.excluido || (!excluir && despesa.status === 'cancelado')) throw new Error('Cobrança já cancelada ou excluída.');
+      if ((despesa.valorPago ?? (despesa.status === 'pago' ? despesa.valor : 0)) > 0) throw new Error('Cobranças com recebimentos registrados podem ser editadas, mas não excluídas ou canceladas.');
+      if (excluir) {
+        const agora = Timestamp.now();
+        transaction.update(ref, {
+          excluido: true, excluidoEm: agora, excluidoPor: usuarioId,
+          status: 'cancelado', atualizadoEm: agora, atualizadoPor: usuarioId,
+        });
+        return;
+      }
+      transaction.update(ref, { status: 'cancelado', canceladoEm: Timestamp.now(), canceladoPor: usuarioId, atualizadoEm: Timestamp.now(), atualizadoPor: usuarioId });
     });
-    return { sucesso: true, mensagem: 'Cobrança cancelada com sucesso.' };
+    return { sucesso: true, mensagem: excluir ? 'Cobrança excluída com sucesso.' : 'Cobrança cancelada com sucesso.' };
   } catch (error) {
     console.error('Erro ao cancelar cobrança:', error);
-    return { sucesso: false, mensagem: error instanceof Error && !('code' in error) ? error.message : 'Não foi possível cancelar a cobrança.' };
+    return { sucesso: false, mensagem: error instanceof Error && !('code' in error) ? error.message : excluir ? 'Não foi possível excluir a cobrança.' : 'Não foi possível cancelar a cobrança.' };
   }
 }

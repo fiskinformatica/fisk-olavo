@@ -224,16 +224,16 @@ export function ResponsavelEdit() {
                   className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-fisk-500 focus:border-fisk-500 transition-colors"
                 >
                   <option value="">Selecione...</option>
-                  <option value="Pai">Pai</option>
-                  <option value="Mãe">Mãe</option>
-                  <option value="Avô">Avô</option>
                   <option value="Avó">Avó</option>
-                  <option value="Tio">Tio</option>
-                  <option value="Tia">Tia</option>
-                  <option value="Padrasto">Padrasto</option>
+                  <option value="Avô">Avô</option>
                   <option value="Madrasta">Madrasta</option>
-                  <option value="Tutor Legal">Tutor Legal</option>
+                  <option value="Mãe">Mãe</option>
                   <option value="Outro">Outro</option>
+                  <option value="Padrasto">Padrasto</option>
+                  <option value="Pai">Pai</option>
+                  <option value="Tia">Tia</option>
+                  <option value="Tio">Tio</option>
+                  <option value="Tutor Legal">Tutor Legal</option>
                 </select>
               </div>
             </div>

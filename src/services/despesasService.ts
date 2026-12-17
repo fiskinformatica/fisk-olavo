@@ -184,7 +184,7 @@ export async function criarMensalidadesLote(
   }
 }
 
-/** Cria cobranças de material por competência, permitindo lançamentos distintos no mesmo mês. */
+/** Cria cobranças de material por mês, permitindo lançamentos distintos no mesmo mês. */
 export async function criarMateriaisLote(
   alunoId: string, responsavelId: string, meses: string[], valor: number,
   diaVencimento: number, ano: string, usuarioId: string, titulo: string, operacaoId: string, observacoes = ''
